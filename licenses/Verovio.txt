@@ -1,0 +1,10 @@
+Verovio 6.4.1 by Laurent Pugin and others
+https://github.com/rism-digital/verovio
+License: GNU Lesser General Public License version 3.0 only.
+See LGPL-3.0-only.txt and GPL-3.0-only.txt.
+The files _internal/web/vendor/verovio.mjs and verovio-module.mjs are
+unmodified modules from the distribution at
+https://registry.npmjs.org/verovio/-/verovio-6.4.1.tgz
+Corresponding source: https://github.com/rism-digital/verovio/tree/version-6.4.1
+These modules are separate and may be replaced with compatible builds.
+The music glyphs are rendered by the Verovio toolkit.

@@ -1,0 +1,101 @@
+.tp-compare {
+  --tc-line:#cbd8d2; --tc-teal:#135e51; --tc-ink:#203432;
+  color:var(--tc-ink); background:#f5f5ef; border:1px solid #dde4db; border-radius:15px;
+  padding:22px 24px; font:15px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif;
+  min-width:0; overflow-wrap:anywhere;
+}
+.tp-compare .tc-row,.tp-compare .tc-top,.tp-compare .tc-nav,.tp-compare .tc-controls,.tp-compare .tc-tabs,.tp-compare .tc-key {
+  display:flex; align-items:center; flex-wrap:wrap; gap:10px;
+}
+.tp-compare .tc-top,.tp-compare .tc-nav {justify-content:space-between}
+.tp-compare .tc-top {padding-bottom:16px;border-bottom:1px solid var(--tc-line)}
+.tp-compare .tc-info {flex:1 1 260px; min-width:0}
+.tp-compare h1 {font:normal 43px/1.24 Georgia,"Microsoft YaHei UI",serif; letter-spacing:-1px; margin:5px 0 3px}
+.tp-compare h2 {font-size:19px;margin:0}
+.tp-compare .tc-tag {font-weight:700; font-size:13px; color:#176655; letter-spacing:2px}
+.tp-compare small,.tp-compare .tc-muted,.tp-compare details {font-size:13px; color:#576c69}
+.tp-compare .tc-plan {max-width:100%; min-width:0}
+.tp-compare [hidden]{display:none!important}
+.tp-compare .tc-phrase{display:flex;flex-wrap:wrap;gap:5px 18px;padding-top:6px;border-top:1px solid var(--tc-line);margin-top:6px;font-size:13px;color:#546964}
+.tp-compare .tc-phrase b{font-size:14px;color:var(--tc-teal);font-variant-numeric:tabular-nums;margin-left:4px}
+.tp-compare .tc-stat {display:flex; gap:25px; margin-top:10px}
+.tp-compare .tc-stat b {font:normal 29px/1.3 Georgia,serif; display:block; color:var(--tc-ink)}
+.tp-compare .tc-stat span {font-size:12px; color:#546964}
+.tp-compare button,.tp-compare input[type=number],.tp-compare select {
+  font:inherit; color:inherit; min-height:35px; height:auto; padding:5px 11px;
+  border:1px solid #c5cfca; border-radius:7px; background:white; max-width:100%;
+}
+.tp-compare button:enabled:hover {color:var(--tc-teal); border-color:#17735f; background:#e7f3ee}
+.tp-compare button:focus-visible,.tp-compare input:focus-visible,.tp-compare select:focus-visible {outline:2px solid #379887; outline-offset:2px}
+.tp-compare button[aria-pressed=true],.tp-compare button[data-c=play] {background:var(--tc-teal); color:white; border-color:var(--tc-teal)}
+.tp-compare button[aria-pressed=true]:hover,.tp-compare button[data-c=play]:hover {background:#0d4e42;color:white}
+.tp-compare button[data-c=play] {min-width:120px;font-weight:600}
+.tp-compare input[type=checkbox] {width:16px;height:16px;margin:0;accent-color:var(--tc-teal)}
+.tp-compare select[data-c=setting] {display:block; width:100%; max-width:360px; text-overflow:ellipsis}
+.tp-compare .tc-nav {padding:15px 0}
+.tp-compare .tc-nav button,.tp-compare .tc-local button,.tp-compare .tc-atlas button,.tp-compare .tc-photo button {font-size:13px}
+.tp-compare .tc-nav button.tc-active {color:#115b4e; border-color:#3a8b77; background:#e9f6ee}
+.tp-compare label {gap:7px; font-size:14px}
+.tp-compare input[data-c=bar] {width:69px; padding-inline:8px}
+.tp-compare article {background:#fff; border:1px solid #dce2dc; border-radius:12px; padding:16px 20px}
+.tp-compare .tc-local {gap:8px 15px; margin-bottom:8px}
+.tp-compare .tc-metric {font-weight:600; color:#176655; margin-left:auto}
+.tp-compare [data-c=time] {font-variant-numeric:tabular-nums}
+.tp-compare .tc-sheetbox {overflow-x:auto}
+.tp-compare [data-c=sheet] {width:100%; height:auto; display:block; margin:4px auto 10px; max-height:166px}
+.tp-compare .tc-image {max-height:295px; overflow-y:auto; margin-bottom:10px}
+.tp-compare .tc-image.tc-full {max-height:none}
+.tp-compare .tc-image img {width:100%; display:block; max-width:1000px; margin:auto}
+.tp-compare .tc-photo {margin:10px 0}
+.tp-compare .tc-controls {border-block:1px solid #dfe6e0; padding:11px 0; gap:10px 15px}
+.tp-compare .tc-tabs {gap:6px; margin-right:auto}
+.tp-compare .tc-tabs button,.tp-compare select[data-c=speed] {font-size:14px}
+.tp-compare [data-c=plot] {width:100%;display:block;margin:12px 0 6px}
+.tp-compare .tc-key {font-size:12px; color:#4f605d; gap:6px 14px}
+.tp-compare .tc-key span:before {content:''; display:inline-block; width:10px; height:10px; margin-right:5px; border-radius:2px; background:var(--c)}
+.tp-compare [data-c=hint] {padding:12px 16px; background:#f0f5f0; border-left:3px solid #236c5c; margin:12px 0 0}
+.tp-compare [data-c=problem] {color:#904022; margin-top:10px}
+.tp-compare .tc-atlas {margin:20px 0 0}
+.tp-compare .tc-atlas .tc-key {margin-right:auto}
+.tp-compare [data-c=map] {display:grid; grid-template-columns:repeat(26,minmax(0,1fr)); gap:5px; margin:12px 0 18px}
+.tp-compare [data-c=map] button {position:relative; padding:3px 0; min-height:29px; min-width:0; font:13px/1.5 Consolas,monospace; background:#e5e8e4; border-color:transparent; color:#425653; border-radius:4px}
+.tp-compare [data-c=map] button.tc-low {background:#f3d6c5; color:#873811}
+.tp-compare [data-c=map] button.tc-medium {background:#deebe2; color:#265449}
+.tp-compare [data-c=map] button.tc-high {background:#276e5d; color:white}
+.tp-compare [data-c=map] button[aria-current] {outline:2px solid #152e2a; outline-offset:1px}
+.tp-compare [data-c=map] button:hover {border-color:#132c27}
+.tp-compare [data-c=map] button.tc-star:after {content:''; width:8px; height:8px; background:#e9991d; border:1px solid #fff; border-radius:50%; position:absolute; top:-3px; right:-3px}
+.tp-compare summary {cursor:pointer; font-weight:600}
+.tp-compare details p {margin-top:7px}
+@media(max-width:1030px){
+ .tp-compare [data-c=map] {grid-template-columns:repeat(18,minmax(0,1fr))}
+ .tp-compare .tc-nav .tc-row {gap:6px}
+}
+@media(max-width:800px){
+ .tp-compare {padding:14px 12px}
+ .tp-compare article {padding:12px 10px}
+ .tp-compare .tc-plan {width:100%}
+ .tp-compare .tc-stat {gap:18px}
+ .tp-compare .tc-stat b {font-size:24px}
+ .tp-compare h1 {font-size:34px}
+ .tp-compare [data-c=map] {grid-template-columns:repeat(13,minmax(0,1fr))}
+ .tp-compare .tc-controls,.tp-compare .tc-nav,.tp-compare .tc-local {gap:8px}
+ .tp-compare .tc-tabs {gap:4px; order:5; flex-basis:100%}
+ .tp-compare .tc-tabs button {font-size:13px; flex:auto; padding-inline:6px}
+ .tp-compare .tc-controls label {margin-left:auto}
+ .tp-compare .tc-metric {margin-left:0; margin-right:auto}
+ .tp-compare [data-c=plot] {min-width:600px}
+ .tp-compare [data-c=sheet] {min-width:520px}
+ .tp-compare button,.tp-compare select {padding:5px 9px; font-size:13px}
+ .tp-compare [data-c=hint] {font-size:14px}
+}
+@media(max-width:535px){
+ .tp-compare [data-c=map] {grid-template-columns:repeat(9,minmax(0,1fr))}
+ .tp-compare .tc-tabs button {flex:1 1 42%}
+ .tp-compare .tc-atlas .tc-key {flex-basis:100%}
+ .tp-compare .tc-local [data-c=time] {flex:1 1 55%}
+ .tp-compare .tc-stat {gap:8px; justify-content:space-between}
+ .tp-compare .tc-stat b {font-size:21px}
+ .tp-compare .tc-nav button[data-bar] {padding-inline:7px; font-size:12px}
+}
+

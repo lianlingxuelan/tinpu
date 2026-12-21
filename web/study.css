@@ -1,0 +1,106 @@
+#workTabs{display:flex;gap:5px;height:100%}
+#workTabs button{border-radius:0;color:#5e6c80;background:transparent;padding:0 14px;border:0;border-bottom:3px solid transparent;gap:7px;padding-top:3px}
+#workTabs button:hover{background:#f6f8fc}
+#workTabs [aria-pressed=true]{color:var(--blue);border-bottom-color:currentColor;font-weight:600}
+#workTabs #learn[aria-pressed=true]{color:#135e51}
+.studying{background:#f4f3ee;min-height:100vh}
+.studying main{padding-top:18px;max-width:1180px}
+#study{color:#203432;--study:#135e51;--st-line:#c8d6ce;--st-muted:#586e6a}
+#studyCurrent{border-color:#b8d1c7;color:#155f50}
+.study-bar,.st-row,.st-head,.st-part,.st-field,.st-pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.study-bar{margin-bottom:15px}
+.study-bar label{font-weight:600;min-width:0}
+.study-bar button,.study-bar select,#study dialog button,#study dialog select,#study input:not([type=file],[type=checkbox]),#study textarea,#stFiles button,.st-empty button{padding:6px 12px;border:1px solid var(--st-line);background:white;color:#25463e;border-radius:7px;font-size:14px;min-height:37px;max-width:100%}
+#stPick{width:clamp(185px,26vw,330px);font-weight:400;min-width:90px}
+#study #stSaveState,.study-bottom,#study dialog small,#stFiles{font:13px/1.65 "Microsoft YaHei UI",sans-serif;color:var(--st-muted)}
+#study .st-main,#study dialog .st-main{color:#fff;background:var(--study);border-color:var(--study);font-weight:600}
+#study .st-main:hover,#study dialog .st-main:hover{background:#0b493d}
+.study-bar button:hover,#study dialog button:hover,#stFiles button:hover{border-color:#377c6b;background:#e9f6ee;color:var(--study)}
+#stView.tp-compare{background:transparent;border:0;border-radius:0;padding:10px 0 0}
+#stView .tc-top{padding-bottom:12px}
+#stView .tc-nav{padding:12px 0}
+#stView .tc-tag{font-size:13px;letter-spacing:.05em}
+#stView .tc-atlas{margin-top:18px}
+.st-empty{padding:30px;background:#fff;border:1px solid #dce3de;border-radius:14px;overflow-wrap:anywhere}
+.st-empty p{margin:12px 0;color:var(--st-muted)}
+.st-empty img{display:block;max-width:min(100%,820px);margin:25px auto}
+.st-empty audio{width:min(600px,100%)}
+#stMsg,#stTimePreview{margin:12px 0;color:#774522;background:#fbeddc;border-radius:6px;padding:8px 12px;font-size:14px}
+#stFiles{margin-top:15px}
+#stFiles summary{cursor:pointer;font-weight:600}
+#stFiles p{margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#stFiles button{display:inline-block;margin:8px 6px 0 0;white-space:normal;overflow-wrap:anywhere}
+.study-bottom{margin-top:14px;padding:14px 0;border-top:1px solid #d3dcd5}
+#study dialog{width:665px;max-width:calc(100vw - 24px);max-height:93dvh;color:#203432;padding:0;overscroll-behavior:contain}
+#study dialog::backdrop{background:#13272066}
+#study form{padding:0 24px}
+#study fieldset{border:none;margin:0;padding:0;min-width:0}
+#study .st-head{justify-content:space-between;margin:0 0 15px;padding:15px 0 10px;border-bottom:1px solid #dce4de}
+#study .st-head h2{font-size:21px}
+#study #stClose{border:0;font-size:24px;padding:0 7px;line-height:1}
+#study .st-part{justify-content:space-between;margin:15px 0 7px;border-top:1px solid #dce4de;padding-top:13px}
+#study .st-part h3{font-size:16px;margin:0}
+#study dialog .st-field{font-size:14px;margin:10px 0}
+#study .st-field>input{min-width:0;flex:1;cursor:text}
+#study textarea{display:block;width:100%;resize:vertical;font:15px/1.6 Consolas,"Microsoft YaHei UI",sans-serif}
+#study input[type=number]{width:102px;cursor:text}
+#study dialog label{font-size:14px}
+#study dialog small{display:block;margin:4px 0;overflow-wrap:anywhere}
+#study .st-pick{position:relative;display:grid;grid-template-columns:105px minmax(0,1fr);gap:12px;margin:7px 0}
+.st-pick span{background:#edf5f1;border:1px solid #c8dcd2;color:#135e51;text-align:center;font-size:13px;font-weight:600;border-radius:6px;line-height:34px}
+.st-pick:hover span{background:#deece6}
+.st-pick input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.st-pick:focus-within span{outline:2px solid #459983;outline-offset:2px}
+.st-pick b{color:#47615b;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+#study #stAlignment{margin-top:14px;gap:6px}
+#study input[type=checkbox]{accent-color:var(--study)}
+#study .st-foot{position:sticky;bottom:0;background:white;padding:9px 0 16px;border-top:1px solid #dce4de}
+#stAlert:not(:empty){color:#8b401b;font-size:14px;margin:0 0 6px;max-height:15vh;overflow:auto}
+#stProgress{accent-color:var(--study);width:100%}
+#study #stTimeForm{padding-bottom:20px}
+#stTimeForm .st-row{margin:12px 0}
+#stTimePreview{color:#135e51;background:#eaf4ef}
+#study select{min-width:0;max-width:100%}
+#study [id$=PartBox] select{flex:1}
+@media(max-width:830px){
+ #stSaveState{display:none}
+ #workTabs button{padding-inline:10px}
+ .bar .status{display:none}
+}
+@media(max-width:660px){
+ #workTabs button{font-size:14px;padding-inline:6px}
+ #workTabs button i{display:none}
+ #help{font-size:0;gap:0;min-width:27px}
+ #quit{width:27px}
+ .bar{gap:6px}
+ .bar .logo{gap:4px}
+ .study-bar label{flex-basis:100%}
+ #stPick{flex:1}
+ .study-bar{gap:7px}
+ .study-bar button{flex:1;padding-inline:6px;font-size:13px}
+ .study-bar .grow{display:none}
+ #study form{padding:0 14px}
+ #study .st-part{margin-top:12px}
+ #study .st-pick{grid-template-columns:89px minmax(0,1fr);gap:8px}
+ #study .st-foot small{display:none}
+ #stView.tp-compare{padding-top:4px}
+ .studying main{padding-top:12px}
+ .st-empty{padding:16px}
+}
+@media(max-width:360px){.logo img{display:none}}
+@media print{
+ body.studying #workspace,#study .study-bar,.study-bottom{display:none!important}
+}
+
+#stLibrary{flex:1;min-width:0}
+#stLook>div{max-height:230px;overflow:auto;margin:7px 0 12px;border:1px solid var(--st-line);border-radius:7px}
+#stLookImg{width:100%;min-width:590px;display:block}
+#study #stView [data-c=bar]{width:68px}
+#study #stView [data-c=subtitle]{overflow-wrap:break-word}
+#study .tc-stat{font-variant-numeric:tabular-nums}
+#study .st-part select{max-width:100%}
+#study .tc-plan [data-c=setting]{max-width:min(100%,450px)}
+@media(max-width:535px){
+ #study #stView [data-c=subtitle]{font-size:12px;letter-spacing:-.15px}
+}
+

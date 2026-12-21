@@ -1,0 +1,12 @@
+The unmodified nmp.onnx model is Spotify Basic Pitch (ICASSP 2022).
+Copyright 2022 Spotify AB. Licensed under the Apache License, Version 2.0.
+See the accompanying LICENSE.basic-pitch.txt and NOTICE.basic-pitch.txt.
+
+Upstream project: https://github.com/spotify/basic-pitch
+Distribution: https://pypi.org/project/basic-pitch/0.4.0/
+Source archive: basic_pitch-0.4.0-py2.py3-none-any.whl
+Archive SHA-256: 738adb503aae7fdfc7d1e1511aa0ce35052315f260a19531ef4c356708425db0
+Path in archive: basic_pitch/saved_models/icassp_2022/nmp.onnx
+Model SHA-256: 2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec
+
+The detector loads this file locally via ONNX Runtime (CPU).

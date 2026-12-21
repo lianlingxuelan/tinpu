@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="session" content="__SESSION__"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/study.css"><link rel="stylesheet" href="/compare.css">
+<title>听谱 0.6 · 本地扒谱工作台</title>
+</head>
+<body>
+<header><div class="bar">
+<div class="logo"><img src="/icon.svg" alt="">听谱</div><span class="divider"></span><nav id="workTabs" aria-label="工作区"><button id="workHome" aria-pressed="true">扒谱工作台</button><button id="learn" aria-pressed="false"><i data-i="score"></i>学习中心</button></nav>
+<div class="grow"></div>
+<span class="status"><i></i>本地运行</span><button id="help" class="quiet"><i data-i="help"></i>使用指南</button>
+<button id="quit" class="icon quiet" aria-label="退出听谱" title="退出听谱"><i data-i="power"></i></button>
+</div></header>
+<main>
+<input type="file" id="audio" hidden accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a,.aac,.webm">
+<input type="file" id="project" hidden accept=".tingpu,.json">
+<div id="alert" role="alert" hidden></div>
+<div id="study" hidden></div>
+<div id="workspace">
+<section id="drop" class="stage">
+<svg id="art" viewBox="0 0 640 310" aria-hidden="true" preserveAspectRatio="xMidYMid meet"></svg>
+<div class="welcome">
+<h1>拖入音频，开始扒谱</h1>
+<p>先在下方选择想扒的旋律，导入后自动识别。<br>支持 WAV、MP3、FLAC 等音频，最长 10 分钟。</p>
+<div class="actions">
+<button class="primary large" id="pick"><i data-i="upload"></i>选择音频</button>
+<button class="quiet blue large" id="demo"><i data-i="listen"></i>试用示例</button>
+</div>
+</div>
+</section>
+<section id="loaded" hidden>
+<div class="row linehead"><div class="filetitle"><i data-i="file"></i><h2 id="filename"></h2></div><div class="grow"></div><button id="new" class="quiet"><i data-i="back"></i>换一首</button></div>
+<div id="loading" hidden><div class="row"><strong id="label">正在准备</strong><div class="grow"></div><span id="pct"></span><button id="cancel" class="quiet small" hidden>停止处理</button></div><progress id="progress" max="100" value="0"></progress></div>
+<div id="player" hidden>
+<div class="row" id="stemTools" hidden>
+<label>试听<select id="stemListen"><option value="mix">原始混音</option></select></label>
+<button class="outline" id="abStem" hidden>切回原曲</button>
+<button class="quiet blue" id="stemSave"><i data-i="save"></i>下载 WAV</button>
+<button class="outline" id="stemScore"><i data-i="note"></i>扒这轨</button>
+<span id="stemHint" class="subtle" aria-live="polite"></span>
+</div>
+<div id="wavebox"><canvas id="wave"></canvas><input type="range" id="seek" min="0" max="1000" step="any" value="0" aria-label="试听进度"></div>
+<div class="row playbar">
+<button id="play" class="icon primary" aria-label="播放"><i data-i="play"></i></button><span id="clock"></span>
+<button id="firstTone" class="quiet blue small" hidden>跳到首音</button>
+<div class="grow"></div>
+<div class="switch" id="source"><button data-v="original" aria-pressed="true">原音</button><button data-v="synth" aria-pressed="false">乐谱</button><button data-v="both" aria-pressed="false">对照</button></div>
+<select id="speed" aria-label="播放速度"><option value=".5">0.5×</option><option value=".75">0.75×</option><option selected value="1">1.0×</option><option value="1.25">1.25×</option></select>
+</div>
+</div>
+</section>
+<section class="settings" id="settings">
+<div class="row"><h2>扒谱方式</h2><div class="grow"></div><button class="quiet small" id="reopen"><i data-i="folder"></i>打开工程</button></div>
+<div id="modes" role="group" aria-label="扒谱方式">
+<button aria-pressed="false" data-goal="singing"><i data-i="mic"></i><span>人声转小提琴<small>提取歌手唱的旋律，整理成小提琴谱</small></span></button>
+<button aria-pressed="false" data-goal="instrument"><i data-i="violin"></i><span>提取原曲小提琴<small>从伴奏中分离小提琴，跟踪琴声旋律</small></span></button>
+<button aria-pressed="true" data-mode="melody"><i data-i="note"></i><span>主旋律<small>独唱、哼唱或器乐独奏</small></span></button>
+<button aria-pressed="false" data-mode="violin"><i data-i="violin"></i><span>小提琴版<small>直接识别混音，可增强短弓</small></span></button>
+<button aria-pressed="false" data-mode="ensemble"><i data-i="score"></i><span>合奏草稿<small>主旋律、推算和声与低音</small></span></button>
+</div>
+<div id="stemOptions" class="row">
+<label id="manualStem"><input type="checkbox" id="separate">本地 AI 分轨</label>
+<strong id="autoStem" hidden></strong>
+<label id="stemChoice" hidden>目标<select id="stemTarget">
+<option value="violin">小提琴专提（实验）</option><option value="backing">去小提琴伴奏</option>
+<option value="other" selected>其他乐器（含弦乐）</option><option value="vocals">人声</option><option value="bass">贝斯</option>
+<option value="drums">鼓（仅试听和下载）</option><option value="guitar">吉他</option><option value="piano">钢琴（实验）</option><option value="music">去人声伴奏</option>
+</select></label>
+<span id="stemTip" class="subtle" aria-live="polite"></span>
+</div>
+<div id="params" class="row">
+<label id="bowSetting" hidden>弓法<select id="bows"><option value="on">混音短弓增强</option><option value="off">原版旋律</option></select></label>
+<label id="rangeSetting" hidden>音域<select id="highPositions"><option value="on">保留高把位</option><option value="off">限制到 E6</option></select></label>
+<label>速度<input id="bpm" type="number" min="40" max="240" step="0.1" placeholder="自动" aria-label="速度 BPM">BPM</label>
+<label>拍号<select id="meter"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label>
+<label>最短音符<select id="step"><option value="2">八分音符</option><option value="1">十六分音符</option></select></label>
+<div class="grow"></div><button id="rerun" class="primary" hidden><i data-i="again"></i>重新扒谱</button>
+</div>
+</section>
+<section id="result" hidden>
+<div class="row summary"><h2>乐谱</h2><select id="key" title="更正调号，保留原音高" aria-label="调号"></select><span id="meta"></span><div class="grow"></div><button id="settingsBtn" class="quiet"><i data-i="tune"></i>设置</button>
+<button id="studyCurrent" class="outline">对照原谱</button><button id="save" class="outline"><i data-i="save"></i>保存工程</button><div class="menuwrap"><button class="primary" id="export" aria-expanded="false">导出<i data-i="down"></i></button>
+<div id="menu" hidden><button id="pdf"><i data-i="print"></i>打印 / 存为 PDF</button><button id="xml"><i data-i="note"></i>MusicXML</button><button id="mid"><i data-i="midi"></i>MIDI</button></div></div>
+</div>
+<p id="melodyInfo" role="status" hidden></p>
+<div class="row toolbar">
+<select id="track" aria-label="显示和导出的声部"></select><label><input type="checkbox" id="chords" checked>推算和弦</label><div class="grow"></div>
+<span id="hint">点击音符可试听和校正</span><button id="undo" class="quiet icon" disabled title="撤销" aria-label="撤销"><i data-i="undo"></i></button>
+</div>
+<div id="review" class="row" hidden>
+<label>重点回听<select id="method" aria-label="复核提示方式" title="AI 与原置信度各取约两成候选音，橙色仅为试听提示">
+<option value="shared">两种都提示</option><option value="confidence">原置信度偏低</option><option value="ai">AI 建议（实验）</option><option value="off">关闭标色</option></select></label>
+<span id="reviewText" role="status"></span><div class="grow"></div><button id="reviewBack">上一处</button><button id="reviewNext">下一处</button><button id="checked" hidden>标为已核</button>
+</div>
+<div id="edit" class="row" hidden>
+<strong id="note"></strong><button id="context">回听片段</button><button id="lower">降半音</button><button id="raise">升半音</button><button id="down8">− 八度</button><button id="up8">＋ 八度</button>
+<button id="minus" title="缩短十六分音符">缩短</button><button id="plus" title="延长十六分音符">延长</button><button id="split2" title="拆成两个等长的同音，每个音的时值须是十六分音符的整倍数">二等分</button>
+<button id="split4" title="拆成四个等长的同音，每个音的时值须是十六分音符的整倍数">四等分</button>
+<button id="joinNext" title="与后一个同音合并，两音之间不能有休止">向后合并</button>
+<button id="delete">删除</button><div class="grow"></div><button class="quiet" id="done">完成</button>
+</div>
+<div class="sheetwrap"><div id="pages"></div></div>
+</section>
+</div>
+<footer><span id="foot">音频仅在本机处理。复杂混音建议分段核对。</span><div class="grow"></div><span>听谱 0.6</span></footer>
+</main>
+<dialog id="guide"><div class="row"><h2>使用指南</h2><div class="grow"></div><button id="close" class="quiet" aria-label="关闭">关闭</button></div>
+<h3>用小提琴拉哪条旋律？</h3><p>想跟着歌手拉，选「人声转小提琴」，即使原曲中没有小提琴也可以用。想练原录音里小提琴拉的部分，选「提取原曲小提琴」。两种方式都会自动在本机分轨，原曲提供节拍参考。若有和声、齐奏或强混响，请切换原曲和分轨核对。想换目标，点「设置」，重新选择后点「重新扒谱」。</p>
+<h3>选择合适的扒谱方式</h3><p>主旋律适合哼唱和独奏。小提琴版优先跟踪较高的旋律。混音短弓增强会根据泛音起伏识别连续的八分音符。鼓点、人声或颤音可能造成误判，长音被切碎时可切换到原版旋律。合奏模式用识别到的和弦配写中声部，另估计低音，适合作为编曲草稿。混音中各乐器会互相遮盖，无法保证还原每条原始分轨。</p>
+<h3>从混音中挑选声部</h3><p>勾选“本地 AI 分轨”，选好目标，再导入音频。已有乐谱可在设置里开启并重新扒谱。分轨后可在播放器里切换试听、下载所选分轨的 WAV 或点“扒这轨”。鼓轨只提供试听和下载。“小提琴专提”会单独计算小提琴及其伴奏，速度较慢，齐奏时可能包含其他弦乐。其余选项共用六轨模型。两种模型可在设置里切换，已算出的分轨可以直接试听。乐器之间可能串音，钢琴分离仍在实验中。分轨音频不随工程保存。</p>
+<h3>对照原音校正</h3><p>点击波形跳转，也可按空格播放。切换“原音”“乐谱”或“对照”试听，点谱上的音符可改音高和时值。若速度偏一倍，在设置里指定 BPM。快速乐句可改用十六分音符后重新扒谱。变速或自由节奏的曲目建议分段处理。</p>
+<h3>保存与导出</h3><p>保存工程可在听谱里继续编辑，工程只包含谱面数据。导出范围跟随当前声部选择。存为 PDF 请在打印窗口选择“另存为 PDF”、纸张 A4，关闭页眉页脚。MusicXML 适合继续制谱，MIDI 适合导入编曲软件。</p>
+<h3>小提琴重点回听</h3><p>小提琴版直接识别混音后，可按原置信度、小提琴 AI 或两者共同的提示顺序复核。每种方式各选约两成音符，橙色仅代表建议核对。AI 学习的是与参考音高和起音的吻合情况，可能标出正确的音。直接识别默认保留高把位。若把泛音识别成过高的音，可选择「限制到 E6」后重新扒谱。小提琴专提始终保留高把位。选择「下一处」定位，点「回听片段」播放当前试听音轨。点「标为已核」可取消提示，保存工程后保留标记。分轨和旧工程仅提供原置信度。编辑可二等分、四等分或合并紧邻同音。</p><h3>学习中心与逐小节对照</h3><p>在「学习中心」选曲并切换草谱，点击小节查看原谱和音高。也可在扒谱后选「对照原谱」，导入 MusicXML、MIDI、听谱工程或逐音 CSV。照片可存档、翻页和手动录音符。只有图片时不计算匹配率。标记小节和明确保存的样本会保留在此电脑，不会自动训练模型。</p><h3>本机处理</h3><p>音频由浏览器解码，不上传云端。支持的格式取决于浏览器。关闭页面前请保存需要的乐谱，右上角电源按钮可停止本地服务。</p><p class="small">音高模型 Spotify Basic Pitch　·　制谱 Verovio</p>
+</dialog>
+<script src="/app.js" type="module"></script>
+</body></html>
