@@ -42,7 +42,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.address_ok():return self.send(b'',status=403)
         path=urlsplit(self.path).path
         if path=='/': path='/index.html'
-        if path not in ('/index.html','/app.js','/app.css','/study.js','/study.css','/compare.js','/compare.css','/score-import.js','/study-music.js','/study-staff.js','/icon.svg','/vendor/verovio.mjs','/vendor/verovio-module.mjs','/demo.wav'):
+        if path not in ('/index.html','/app.js','/app.css','/icons.js','/practice.js','/practice-score.js','/metronome.js','/practice.css','/study.js','/study.css','/compare.js','/compare.css','/score-import.js','/study-music.js','/study-staff.js','/icon.svg','/vendor/verovio.mjs','/vendor/verovio-module.mjs','/demo.wav'):
             return self.send(b'',status=404)
         last=time.monotonic()
         f=WEB/path[1:]

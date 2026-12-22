@@ -8,6 +8,7 @@ import os
 import re
 import secrets
 import sqlite3
+import sys
 import tempfile
 import time
 
@@ -47,7 +48,20 @@ def _root():
     override = os.environ.get('TINGPU_STUDY_DIR')
     if override:
         return Path(override)
-    return Path.home() / 'Projects' / 'TingPu' / '学习资料' / '0.6'
+    if not getattr(sys, 'frozen', False):
+        project = Path(__file__).resolve().parent
+    else:
+        exe = Path(sys.executable).resolve()
+        # Only use a checkout for dist/vX.Y/TingPu/TingPu.exe built inside it.
+        if (len(exe.parents) >= 4 and exe.parent.name.lower() == 'tingpu'
+                and re.fullmatch(r'v\d+\.\d+', exe.parents[1].name, re.I)
+                and exe.parents[2].name.lower() == 'dist'
+                and (exe.parents[3] / 'study_store.py').is_file()):
+            project = exe.parents[3]
+        else:
+            project = Path.home() / 'Projects' / 'TingPu'
+    # 0.7 shares the 0.6 library and its existing practice records.
+    return project / '学习资料' / '0.6'
 
 
 def _initialize(db):

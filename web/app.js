@@ -1,20 +1,7 @@
+import {icon} from './icons.js'
+import {createPractice} from './practice.js'
+
 const $=id=>document.getElementById(id)
-const icons={
- mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8',
- upload:'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6',
- help:'M21.5 12A9.5 9.5 0 1 1 2.5 12a9.5 9.5 0 1 1 19 0M9 9a3 3 0 1 1 5 2.2c-1 .8-2 1.3-2 2.8m0 3v.1',
- power:'M12 2v10M6.5 5a9 9 0 1 0 11 0',listen:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0M10 8l6 4-6 4z',
- play:'M6 4l13 8L6 20z',pause:'M8 5v14m8-14v14',
- file:'M5 2h9l5 5v15H5z M14 2v5h5M11 17a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 1 1 3.6 0v-6l4-1',
- folder:'M3 18V4h7l2 3h8v3M3 19l3-9h16l-3 9z',back:'M5 7h12l-3-3m3 3-3 3M19 17H7l3 3m-3-3 3-3',
- note:'M8 18a3 2.5 -15 1 1-6 0 3 2.5 -15 1 1 6 0V6l12-3v12a3 2.5 -15 1 1-6 0 3 2.5 -15 1 1 6 0M8 10l12-3',
- violin:'M17 7l4-4M19 3l2 2M18 9c1 1-.1 3-1.6 3-2.8-.5-3.4.4-3 2.7.2 2.9-4.2 6.6-7.7 4l-.9-.9C2 14.4 5.7 10 8.6 10.3c2.3.4 3.2-.3 2.8-3-.2-1.5 2-2.6 3-1.6zM4 20 16 8M8 13l3 3',
- score:'M2 5h20M2 10h9m7 0h4M2 15h5m11 0h4M2 20h20M15 15a3 2.4 -15 1 1-6 0 3 2.4 -15 1 1 6 0V4l4 3',
- again:'M4 10a8 8 0 1 1 1 7M4 4v6h6',tune:'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4v4m8 2v4m-8 2v4',
- save:'M4 3h13l4 4v14H4zM8 3v6h8V3M8 21v-7h9v7',down:'M6 9l6 6 6-6',
- print:'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z',midi:'M2 5h20v14H2zM7 5v14m5-14v14m5-14v14M6 5v8h2V5m8 0v8h2V5',undo:'M9 4 3 10l6 6m-6-6h11a6 6 0 0 1 0 12'
-}
-function icon(name){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[name]+'"/></svg>'}
 document.querySelectorAll('[data-i]').forEach(n=>n.innerHTML=icon(n.dataset.i))
 // The five lines carry the waveform into a single measure.
 const art=$('art')
@@ -122,7 +109,7 @@ $('help').onclick=()=>$('guide').showModal()
 $('close').onclick=()=>$('guide').close()
 $('quit').onclick=async()=>{
  if(!warn()||!confirm('停止听谱的本地服务？'))return
- await studyPanel?.leave();pause();changed=false;clearInterval(ping);await api('quit').catch(()=>{});document.querySelector('main').innerHTML='<h2>听谱已退出，可以关闭此页面。</h2><p>下次双击听谱即可重新打开。</p>';document.querySelector('header').remove()
+ practice?.leave();await studyPanel?.leave();pause();changed=false;clearInterval(ping);await api('quit').catch(()=>{});document.querySelector('main').innerHTML='<h2>听谱已退出，可以关闭此页面。</h2><p>下次双击听谱即可重新打开。</p>';document.querySelector('header').remove()
 }
 $('pick').onclick=()=>$('audio').click()
 $('audio').onchange=e=>{if(e.target.files.length)load(e.target.files[0]);e.target.value=''}
@@ -145,7 +132,7 @@ $('demo').onclick=async()=>{
 }
 $('drop').onclick=e=>{if(!e.target.closest('button'))$('audio').click()}
 for(let id of ['dragover','dragleave','drop'])document.addEventListener(id,e=>{
- e.preventDefault();if(!$('study').hidden)return
+ e.preventDefault();if($('workspace').hidden)return
  $('drop').classList.toggle('drag',id==='dragover')
  if(id==='drop'&&!work&&!switching&&e.dataTransfer.files.length&&warn())load(e.dataTransfer.files[0])
 })
@@ -445,10 +432,17 @@ $('key').onchange=()=>{
  score.key=k.replace(/m$/,'')
  changed=true;view()
 }
-let ready
+// Share the WASM module, but keep the two layout engines independent.
+let ready, wasm, practiceXML
+async function createToolkit(){
+ if(!wasm)wasm=Promise.all([import('/vendor/verovio-module.mjs'),import('/vendor/verovio.mjs')])
+  .then(async([m,t])=>[await m.default(),t.VerovioToolkit])
+  .catch(e=>{wasm=null;throw e})
+ const [module,Toolkit]=await wasm
+ return new Toolkit(module)
+}
 function toolkit(){
- if(!ready)ready=Promise.all([import('/vendor/verovio-module.mjs'),import('/vendor/verovio.mjs')]).then(async([m,t])=>{
-  const obj=new t.VerovioToolkit(await m.default())
+ if(!ready)ready=createToolkit().then(obj=>{
   obj.setOptions({pageWidth:2080,pageHeight:2670,scale:45,header:'none',footer:'none',pageMarginTop:40,pageMarginLeft:32,pageMarginRight:32,pageMarginBottom:45,svgViewBox:true,adjustPageHeight:true,breaks:'auto',spacingStaff:10,spacingSystem:10})
   return obj
  })
@@ -460,6 +454,7 @@ async function view(){
  try{
   const [xml,obj]=await Promise.all([output('musicxml').then(r=>r.text()),toolkit()])
   if(rev!==renderCount)return
+  practiceXML={rev,xml}
   vrv=obj
   const display=new DOMParser().parseFromString(xml,'application/xml')
   // The printed page header already includes tempo. Keep the MusicXML metronome for exports.
@@ -711,7 +706,7 @@ function seek(t){let resume=playing;pause();pos=Math.max(0,Math.min(total,t));pa
 $('seek').oninput=e=>seek(+e.target.value)
 $('speed').onchange=()=>{let resume=playing;pause();rate=+$('speed').value;if(resume)play()}
 function play(){
- if(!$('study').hidden||(!score&&!buffer)||work||switching)return
+ if($('workspace').hidden||(!score&&!buffer)||work||switching)return
  if(playing){pause();return}
  const a=audioContext()
  if(pos>=total-.015)pos=0
@@ -763,7 +758,7 @@ function play(){
 $('play').onclick=play
 window.addEventListener('resize',paint)
 document.addEventListener('keydown',e=>{
- if(!$('study').hidden||(!score&&!buffer)||work||switching||$('guide').open||e.target.closest('input,select,textarea'))return
+ if($('workspace').hidden||(!score&&!buffer)||work||switching||$('guide').open||e.target.closest('input,select,textarea'))return
  if(e.code==='Space'&&(!e.target.closest('button')||e.target=== $('play'))){e.preventDefault();play()}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('undo').click()}
  if(e.key==='Escape'){show('menu',false);selection=null;highlight()}
@@ -794,7 +789,7 @@ window.addEventListener('beforeunload',e=>{if(changed){e.preventDefault();e.retu
 
 
 // A separate view shares only explicit snapshots and the existing local inference API.
-let studyPanel, studySwitch=false
+let studyPanel, practice, studySwitch=false
 function fromEditor(){
  if(!score)return null
  return {project:structuredClone(score),track:Math.max(0,+$('track').value),audio:originalFile,
@@ -825,7 +820,7 @@ async function openStudyDraft(draft,file,t,valid){
  const [ok,buf]=await Promise.all([api('musicxml',JSON.stringify(draft)),decode(file,22050)])
  if(!ok.ok)throw Error('草谱无法导入工作台。')
  if(!valid()||studySwitch||work||switching||!warn('工作台有未保存的修改。打开草谱副本会替换这些修改，是否继续？'))return
- await switchPanel(false)
+ await switchPanel('workspace')
  if(!$('study').hidden)return
  pause();resetStems();err();changed=false
  buffer=buf;originalFile=file;title=draft.title;score=draft
@@ -846,30 +841,43 @@ async function openStudyDraft(draft,file,t,valid){
   }
  }
 }
-async function switchPanel(learning,snapshot=false){
+async function switchPanel(panel,snapshot=false){
+ const learning=panel==='study',practicing=panel==='practice'
  if(studySwitch||work||switching){if(work||switching)err('请等待当前识别结束再切换。');return}
  studySwitch=true
  try{
+  if(learning||practicing){
+   pause();err();show('menu',false)
+  }
   if(learning){
    if(!studyPanel){
     const mod=await import('/study.js')
     studyPanel=mod.createStudy($('study'),{api,fromEditor,studyAnalyze,openStudyDraft})
    }
-   pause();err();show('menu',false)
-  }else if(studyPanel)await studyPanel.leave()
-  $('workHome').setAttribute('aria-pressed',!learning)
+  }else if(!$('study').hidden)await studyPanel.leave()
+  if(!practicing)practice?.leave()
+  if(practicing&&!practice)practice=createPractice($('practice'),{createToolkit,icon})
+  const editing=!learning&&!practicing
+  $('workHome').setAttribute('aria-pressed',editing)
   $('learn').setAttribute('aria-pressed',learning)
+  $('practiceTab').setAttribute('aria-pressed',practicing)
   document.body.classList.toggle('studying',learning)
-  show('workspace',!learning);show('study',learning)
-  document.querySelector('main>footer').hidden=learning
+  document.body.classList.toggle('practicing',practicing)
+  show('workspace',editing);show('study',learning);show('practice',practicing)
+  document.querySelector('main>footer').hidden=!editing
   if(learning)await studyPanel.enter(snapshot)
+  else if(practicing)practice.enter(score?{
+   title:score.title,rev:renderCount,
+   read:async()=>practiceXML?.rev===renderCount?practiceXML.xml:(await output('musicxml')).text()
+  }:null)
   else if(score||buffer)waveform()
   window.scrollTo(0,0)
- }catch(e){err('学习中心暂时无法打开。'+e.message)}
+ }catch(e){err('切换工作区失败。'+e.message)}
  finally{studySwitch=false}
 }
-$('learn').onclick=()=>{if($('study').hidden)switchPanel(true)}
-$('workHome').onclick=()=>{if(!$('study').hidden)switchPanel(false)}
-$('studyCurrent').onclick=()=>switchPanel(true,true)
-if(location.hash==='#study')switchPanel(true)
+for(const [button,panel] of [['learn','study'],['practiceTab','practice'],['workHome','workspace']]){
+ $(button).onclick=()=>{if($(panel).hidden)switchPanel(panel)}
+}
+$('studyCurrent').onclick=()=>switchPanel('study',true)
+if(['#study','#practice'].includes(location.hash))switchPanel(location.hash.slice(1))
 

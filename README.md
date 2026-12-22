@@ -1,6 +1,12 @@
-# tinpu · 听谱 0.6
+# tinpu · 听谱 0.7
 
 Windows 本地扒谱工作台。可提取歌曲的演唱旋律并转成小提琴谱，也可从混音中跟踪原有小提琴。支持分轨试听、逐音编辑、参考谱对照，以及 MusicXML 和 MIDI 导出。
+
+## 练习室
+
+启动后点「练习室」，可以跟着内置的两页 D 大调练习打拍。打开本地 MusicXML、XML、MXL 文件或直接使用工作台当前声部。支持翻页、缩放、节拍器和麦克风音量测试。麦克风需要主动授权。页面不录音、不上传声音，离开时释放输入。
+
+电脑与手机使用同一份前端代码。当前完整工作台只监听本机地址，尚未开放手机远程访问。独立练习页可离线使用，不含工作台和个人资料。功能范围见 [项目说明](PROJECT.md)，实测与下一步见 [路线图](ROADMAP.md)。
 
 ## 开发运行
 
@@ -27,7 +33,17 @@ python tingpu.py
 ~~~powershell
 python -m unittest discover -s tests
 node tests/phrase.mjs
+node --test tests/metronome.mjs tests/test-study-music.mjs
+node tests/practice-score.cjs
+node tests/practice-ui.cjs
 ./build.ps1
 ~~~
 
-打包使用 Windows .NET Framework 编译器。构建会重建 dist/v0.6/TingPu，双击其中的 TingPuLauncher.exe 启动。学习资料、个人录音、试听工程及构建缓存不进入仓库。更多操作见 [使用说明](README.txt)。
+浏览器测试需要可解析的 `playwright-core` 以及 Chrome，或用 `CHROME_EXE` 指定 Edge、Chrome 的路径。练习室测试默认使用内存中的网页，也可给 `tests/practice-ui.cjs` 传入本机听谱 URL 和可选的测试工程路径。
+
+完整打包使用 PyInstaller 与 Windows .NET Framework 编译器。构建会重建 `dist/v0.7/TingPu`，双击其中的 `TingPuLauncher.exe` 启动。学习库保存在程序包之外，0.7 沿用 0.6 的记录。学习资料、个人录音、试听工程及构建缓存不进入仓库。更多操作见 [使用说明](README.txt)。
+
+PowerShell 7 与 Node.js 环境下还可选择以下构建方式。首次运行会通过 npm 获取指定版本的 esbuild。
+
+- `./build-practice.ps1` 生成 `dist/v0.7/听谱练习室.html`。浏览器可直接打开，部分手机的文件预览器无法运行脚本。
+- `./build.ps1 -Reuse06` 适用于已在本地保有 `dist/v0.6/TingPu` 的开发者。复用旧引擎，重新构建启动器和前端。兼容包不会包含后端源码更新。使用 `-WebOnly` 只刷新已有包的网页。

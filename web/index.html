@@ -4,11 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="session" content="__SESSION__"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/study.css"><link rel="stylesheet" href="/compare.css">
-<title>听谱 0.6 · 本地扒谱工作台</title>
+<link rel="stylesheet" href="/practice.css">
+<title>听谱 0.7 · 本地扒谱工作台</title>
 </head>
 <body>
 <header><div class="bar">
-<div class="logo"><img src="/icon.svg" alt="">听谱</div><span class="divider"></span><nav id="workTabs" aria-label="工作区"><button id="workHome" aria-pressed="true">扒谱工作台</button><button id="learn" aria-pressed="false"><i data-i="score"></i>学习中心</button></nav>
+<div class="logo"><img src="/icon.svg" alt="">听谱</div><span class="divider"></span><nav id="workTabs" aria-label="工作区"><button id="workHome" aria-pressed="true">扒谱工作台</button><button id="learn" aria-pressed="false"><i data-i="score"></i>学习中心</button><button id="practiceTab" aria-pressed="false"><i data-i="metronome"></i>练习室</button></nav>
 <div class="grow"></div>
 <span class="status"><i></i>本地运行</span><button id="help" class="quiet"><i data-i="help"></i>使用指南</button>
 <button id="quit" class="icon quiet" aria-label="退出听谱" title="退出听谱"><i data-i="power"></i></button>
@@ -18,6 +19,7 @@
 <input type="file" id="project" hidden accept=".tingpu,.json">
 <div id="alert" role="alert" hidden></div>
 <div id="study" hidden></div>
+<div id="practice" hidden></div>
 <div id="workspace">
 <section id="drop" class="stage">
 <svg id="art" viewBox="0 0 640 310" aria-hidden="true" preserveAspectRatio="xMidYMid meet"></svg>
@@ -104,7 +106,7 @@
 <div class="sheetwrap"><div id="pages"></div></div>
 </section>
 </div>
-<footer><span id="foot">音频仅在本机处理。复杂混音建议分段核对。</span><div class="grow"></div><span>听谱 0.6</span></footer>
+<footer><span id="foot">音频仅在本机处理。复杂混音建议分段核对。</span><div class="grow"></div><span>听谱 0.7</span></footer>
 </main>
 <dialog id="guide"><div class="row"><h2>使用指南</h2><div class="grow"></div><button id="close" class="quiet" aria-label="关闭">关闭</button></div>
 <h3>用小提琴拉哪条旋律？</h3><p>想跟着歌手拉，选「人声转小提琴」，即使原曲中没有小提琴也可以用。想练原录音里小提琴拉的部分，选「提取原曲小提琴」。两种方式都会自动在本机分轨，原曲提供节拍参考。若有和声、齐奏或强混响，请切换原曲和分轨核对。想换目标，点「设置」，重新选择后点「重新扒谱」。</p>
@@ -112,7 +114,7 @@
 <h3>从混音中挑选声部</h3><p>勾选“本地 AI 分轨”，选好目标，再导入音频。已有乐谱可在设置里开启并重新扒谱。分轨后可在播放器里切换试听、下载所选分轨的 WAV 或点“扒这轨”。鼓轨只提供试听和下载。“小提琴专提”会单独计算小提琴及其伴奏，速度较慢，齐奏时可能包含其他弦乐。其余选项共用六轨模型。两种模型可在设置里切换，已算出的分轨可以直接试听。乐器之间可能串音，钢琴分离仍在实验中。分轨音频不随工程保存。</p>
 <h3>对照原音校正</h3><p>点击波形跳转，也可按空格播放。切换“原音”“乐谱”或“对照”试听，点谱上的音符可改音高和时值。若速度偏一倍，在设置里指定 BPM。快速乐句可改用十六分音符后重新扒谱。变速或自由节奏的曲目建议分段处理。</p>
 <h3>保存与导出</h3><p>保存工程可在听谱里继续编辑，工程只包含谱面数据。导出范围跟随当前声部选择。存为 PDF 请在打印窗口选择“另存为 PDF”、纸张 A4，关闭页眉页脚。MusicXML 适合继续制谱，MIDI 适合导入编曲软件。</p>
-<h3>小提琴重点回听</h3><p>小提琴版直接识别混音后，可按原置信度、小提琴 AI 或两者共同的提示顺序复核。每种方式各选约两成音符，橙色仅代表建议核对。AI 学习的是与参考音高和起音的吻合情况，可能标出正确的音。直接识别默认保留高把位。若把泛音识别成过高的音，可选择「限制到 E6」后重新扒谱。小提琴专提始终保留高把位。选择「下一处」定位，点「回听片段」播放当前试听音轨。点「标为已核」可取消提示，保存工程后保留标记。分轨和旧工程仅提供原置信度。编辑可二等分、四等分或合并紧邻同音。</p><h3>学习中心与逐小节对照</h3><p>在「学习中心」选曲并切换草谱，点击小节查看原谱和音高。也可在扒谱后选「对照原谱」，导入 MusicXML、MIDI、听谱工程或逐音 CSV。照片可存档、翻页和手动录音符。只有图片时不计算匹配率。标记小节和明确保存的样本会保留在此电脑，不会自动训练模型。</p><h3>本机处理</h3><p>音频由浏览器解码，不上传云端。支持的格式取决于浏览器。关闭页面前请保存需要的乐谱，右上角电源按钮可停止本地服务。</p><p class="small">音高模型 Spotify Basic Pitch　·　制谱 Verovio</p>
+<h3>小提琴重点回听</h3><p>小提琴版直接识别混音后，可按原置信度、小提琴 AI 或两者共同的提示顺序复核。每种方式各选约两成音符，橙色仅代表建议核对。AI 学习的是与参考音高和起音的吻合情况，可能标出正确的音。直接识别默认保留高把位。若把泛音识别成过高的音，可选择「限制到 E6」后重新扒谱。小提琴专提始终保留高把位。选择「下一处」定位，点「回听片段」播放当前试听音轨。点「标为已核」可取消提示，保存工程后保留标记。分轨和旧工程仅提供原置信度。编辑可二等分、四等分或合并紧邻同音。</p><h3>学习中心与逐小节对照</h3><p>在「学习中心」选曲并切换草谱，点击小节查看原谱和音高。也可在扒谱后选「对照原谱」，导入 MusicXML、MIDI、听谱工程或逐音 CSV。照片可存档、翻页和手动录音符。只有图片时不计算匹配率。标记小节和明确保存的样本会保留在此电脑，不会自动训练模型。</p><h3>练习室</h3><p>从工作台带入当前声部，或直接打开 MusicXML、MXL。使用方向键翻页，加减键缩放，空格开关节拍器。切换页面会停止节拍器和麦克风。练习室只读谱，不改动工程。</p><h3>本机处理</h3><p>音频由浏览器解码，不上传云端。支持的格式取决于浏览器。关闭页面前请保存需要的乐谱，右上角电源按钮可停止本地服务。</p><p class="small">音高模型 Spotify Basic Pitch　·　制谱 Verovio</p>
 </dialog>
 <script src="/app.js" type="module"></script>
 </body></html>

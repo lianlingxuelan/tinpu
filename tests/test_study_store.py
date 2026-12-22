@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -24,6 +25,44 @@ class Request:
         if typ == 'application/json':
             data = json.loads(data)
         return status, typ, data
+
+
+class TestStudyRoot(unittest.TestCase):
+    def setUp(self):
+        self.project = Path(store.__file__).resolve().parent
+        env = patch.dict(os.environ, TINGPU_STUDY_DIR='')
+        env.start()
+        self.addCleanup(env.stop)
+
+    def packaged_root(self, exe):
+        with patch.object(sys, 'frozen', True, create=True), patch.object(sys, 'executable', str(exe)):
+            return store._root()
+
+    def test_override_takes_priority(self):
+        custom = self.project / '自选库'
+        os.environ['TINGPU_STUDY_DIR'] = str(custom)
+        self.assertEqual(store._root(), custom)
+        exe = self.project / 'dist' / 'v0.7' / 'TingPu' / 'TingPu.exe'
+        self.assertEqual(self.packaged_root(exe), custom)
+
+    def test_source_uses_module_directory(self):
+        root = self.project / '另一个工程'
+        with patch.object(store, '__file__', str(root / 'study_store.py')):
+            self.assertEqual(store._root(), root / '学习资料' / '0.6')
+
+    def test_project_builds_share_original_library(self):
+        for version in ['v0.6', 'v0.7']:
+            with self.subTest(version=version):
+                exe = self.project / 'dist' / version / 'TingPu' / 'TingPu.exe'
+                self.assertEqual(self.packaged_root(exe), self.project / '学习资料' / '0.6')
+
+    def test_portable_build_keeps_home_library(self):
+        portable = self.project / '便携版'
+        for exe in [portable / 'TingPu.exe',
+                    portable / 'dist' / 'v0.7' / 'TingPu' / 'TingPu.exe',
+                    Path(self.project.anchor) / 'TingPu.exe']:
+            with self.subTest(exe=exe):
+                self.assertEqual(self.packaged_root(exe), Path.home() / 'Projects' / 'TingPu' / '学习资料' / '0.6')
 
 
 class TestStudyStore(unittest.TestCase):

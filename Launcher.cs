@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -39,7 +39,7 @@ class Launcher : Form {
             using(var res=req.GetResponse())
             using(var reader=new StreamReader(res.GetResponseStream(),Encoding.UTF8)){
                 string page=reader.ReadToEnd();
-                return page.Contains("听谱 0.6") && page.Contains("id=\"separate\"");
+                return page.Contains("听谱 0.7") && page.Contains("id=\"separate\"");
             }
         }catch(WebException){return false;}
     }
@@ -62,7 +62,7 @@ class Launcher : Form {
     }
     static Server Connect() {
         if(!File.Exists(exe))throw new Exception("请把启动器和 TingPu.exe 放在同一目录。");
-        using(var mutex=new Mutex(false,@"Local\TingPu06Start")) {
+        using(var mutex=new Mutex(false,@"Local\TingPu07Start")) {
             try {if(!mutex.WaitOne(22000))throw new Exception("听谱仍在启动，请稍后重试。");}
             catch(AbandonedMutexException){}
             try {
@@ -73,6 +73,12 @@ class Launcher : Form {
                     }catch(System.ComponentModel.Win32Exception){}catch(InvalidOperationException){}
                 }
                 var start=new ProcessStartInfo(exe,"--no-browser"){WorkingDirectory=folder,UseShellExecute=false,CreateNoWindow=true};
+                // Share the existing library with 0.6, even when launching from a relocated checkout.
+                var root=Path.GetFullPath(Path.Combine(folder,@"..\..\.."));
+                if(String.IsNullOrEmpty(Environment.GetEnvironmentVariable("TINGPU_STUDY_DIR"))
+                    && File.Exists(Path.Combine(root,"study_store.py"))
+                    && String.Equals(Path.GetFullPath(folder).TrimEnd('\\'),Path.Combine(root,@"dist\v0.7\TingPu"),StringComparison.OrdinalIgnoreCase))
+                    start.EnvironmentVariables["TINGPU_STUDY_DIR"]=Path.Combine(root,"学习资料","0.6");
                 using(var p=Process.Start(start))return Wait(p);
             }finally{mutex.ReleaseMutex();}
         }
@@ -83,7 +89,7 @@ class Launcher : Form {
     Server current;
     System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
     Launcher(){
-        Text="听谱 0.6  ·  本地服务"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Text="听谱 0.7  ·  本地服务"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedDialog;
         MaximizeBox=false; BackColor=Color.White;Font=new Font("Microsoft YaHei UI",10);
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
@@ -118,7 +124,7 @@ class Launcher : Form {
         try{
             var s=await Task.Run(new Func<Server>(Connect));
             if(IsDisposed)return;
-            current=s;address.Text=Address(s.port);status.Text="听谱 0.6 已在本机运行";
+            current=s;address.Text=Address(s.port);status.Text="听谱 0.7 已在本机运行";
             open.Text="在浏览器打开";copy.Enabled=true;timer.Start();
             detail.Text="如果浏览器没有显示，请复制上方地址打开。\n关闭此窗口不会中断正在进行的扒谱。";
             try{Process.Start(new ProcessStartInfo(address.Text){UseShellExecute=true});}

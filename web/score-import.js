@@ -118,7 +118,7 @@ function readXML(text){
 }
 const kids=(el,tag)=>Array.from(el.children).filter(n=>n.localName===tag)
 const field=(el,tag)=>el.querySelector(tag)?.textContent.trim()
-function xmlTempo(el){
+export function xmlTempo(el){
   const sound=el.localName==='sound'?el:el.querySelector('sound[tempo]')
   const bpm=Number(sound?.getAttribute('tempo'))
   if(validBpm(bpm))return bpm
@@ -130,12 +130,7 @@ function xmlTempo(el){
   if(validBpm(speed))return speed
 }
 
-function readMusicXML(text){
-  const root=readXML(text).documentElement
-  requireValid(root.localName==='score-partwise','请导出分部式 MusicXML（score-partwise）再导入。')
-  const title=field(root,'work-title')||field(root,'movement-title')
-  const parts=kids(root,'part')
-  requireValid(parts.length&&parts.length<=MAX_TRACKS,tooLarge)
+function readMusicXML({root,title,parts}){
   const names=new Map(Array.from(root.querySelectorAll('part-list > score-part'),p=>[p.id,field(p,'part-name')]))
   const warnings=new Set(),tempos=new Map(),bars=[0],beats=[],tracks=[]
   if(root.querySelector('repeat,ending,sound[segno],sound[dal-segno],sound[dalsegno],sound[dacapo]'))
@@ -380,18 +375,45 @@ async function unpackMXL(bytes){
   return inflate(score,MAX_BYTES)
 }
 
-export async function parseScore(file){
+function checkFile(file){
   requireValid(file?.size>0,'请选择非空乐谱文件。')
   requireValid(file.size<=MAX_BYTES,'单份谱面文件上限为 8 MB，请单独导出需要的声部。')
-  const ext=file.name.split('.').at(-1).toLowerCase()
+  return file.name.split('.').at(-1).toLowerCase()
+}
+
+// The practice viewer needs the written notation, including rests, slurs and
+// the original meter. Share the bounded archive/XML reader before conversion.
+export async function readMusicXMLSource(input){
+  let text=input
+  if(typeof input==='string'){
+    requireValid(input.length<=MAX_BYTES&&new Blob([input]).size<=MAX_BYTES,tooLarge)
+  }else{
+    const ext=checkFile(input)
+    requireValid(['musicxml','xml','mxl'].includes(ext),'请选择 MusicXML、XML 或 MXL 乐谱。')
+    try{
+      text=ext==='mxl'?await unpackMXL(new Uint8Array(await input.arrayBuffer())):await input.text()
+    }catch(err){
+      if(/[\u4e00-\u9fff]/.test(err.message))throw err
+      throw new Error(ext==='mxl'?'无法解析 MXL，请另存为未压缩的 MusicXML 再试。':fallback)
+    }
+  }
+  const root=readXML(text.replace(/^\uFEFF/,'')).documentElement
+  requireValid(root.localName==='score-partwise','请导出分部式 MusicXML（score-partwise）再导入。')
+  const parts=kids(root,'part')
+  requireValid(parts.length&&parts.length<=MAX_TRACKS,tooLarge)
+  const title=field(root,'work-title')||field(root,'movement-title')
+  return {root,parts,title:clean(title)}
+}
+
+export async function parseScore(file){
+  const ext=checkFile(file)
   let result
   try{
     if(ext==='mid'||ext==='midi')result=readMidi(new Uint8Array(await file.arrayBuffer()))
-    else if(ext==='mxl')result=readMusicXML(await unpackMXL(new Uint8Array(await file.arrayBuffer())))
+    else if(['musicxml','xml','mxl'].includes(ext))result=readMusicXML(await readMusicXMLSource(file))
     else{
       const text=(await file.text()).replace(/^\uFEFF/,'')
-      if(ext==='musicxml'||ext==='xml')result=readMusicXML(text)
-      else if(ext==='csv')result=readCSV(text)
+      if(ext==='csv')result=readCSV(text)
       else if(ext==='tingpu'||ext==='json')result=parseProject(JSON.parse(text))
       else throw new Error('请选择 MusicXML、MXL、MIDI、听谱工程或逐音 CSV 文件。')
     }
