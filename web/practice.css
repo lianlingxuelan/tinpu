@@ -98,3 +98,21 @@ body.practicing main {max-width:1310px;padding-top:26px}
   #prViewport {max-height:80dvh}
   .pr-layout aside {position:static}
 }
+#vn{padding:16px;display:grid;gap:10px}
+#vn h2{font-size:17px}
+#vn p,#vn label,.limits{font-size:13px;color:var(--muted)}
+#vn button{padding:0 5px;min-width:0;flex:1}
+#vn .strings,.limits,.follow{display:flex;justify-content:space-between;gap:3px}
+.strings button[aria-pressed=true]{background:#e3ebff;color:var(--blue)}
+#a4{width:76px;padding:5px;text-align:center}
+#pitch{text-align:center;font-size:15px}
+.scale{position:relative;height:7px;border-radius:8px;background:linear-gradient(90deg,#ffb575,#e5e9f5 44%,#0ba380 46% 54%,#e5e9f5 56%,#ffb575)}
+.scale b{position:absolute;left:50%;top:-5px;background:#1b2540;height:17px;width:3px;border-radius:2px}
+.phrase{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;text-align:center}
+.phrase span{padding:5px 0;background:#f1f4fb;border-radius:5px}
+.phrase span:nth-child(8n+4){margin-right:4px}
+.phrase span.now{background:#3654d1;color:white}
+.phrase span.good{background:#cbf5e4;color:#095238}
+.phrase span.miss{background:#ffe5d4;color:#98310e}
+.pr-layout aside{position:static}
+@media(min-width:801px){.pr-reader{position:sticky;top:10px}}

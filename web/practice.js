@@ -1,3 +1,4 @@
+import {setupViolin} from './violin.js'
 import {Metronome} from './metronome.js'
 import {loadPracticeScore} from './practice-score.js'
 
@@ -21,11 +22,11 @@ function warmup(){
   return '<score-partwise version="4.0"><work><work-title>D 大调 · 音阶与分弓</work-title></work><part-list><score-part id="P1"><part-name>Violin</part-name></score-part></part-list><part id="P1">'+bars.join('')+'</part></score-partwise>'
 }
 
-function microphone(button, level, message){
+function microphone(button, level, message, violin){
   let stream, ctx, frame, active=false, request=0
-  function stop(text='只测音量，不录音、不上传。'){
+  function stop(text='本地检测音高，不保存、不上传。'){
     request++
-    active=false
+    active=false;violin.status(false)
     cancelAnimationFrame(frame)
     stream?.getTracks().forEach(t=>t.stop())
     stream=null
@@ -47,19 +48,21 @@ function microphone(button, level, message){
     try{
       ctx=new (window.AudioContext||window.webkitAudioContext)()
       const resumed=ctx.resume().catch(()=>false)
-      const input=await navigator.mediaDevices.getUserMedia({audio:true})
+      const input=await navigator.mediaDevices.getUserMedia({audio:{autoGainControl:false,echoCancellation:false,noiseSuppression:false}})
       if(id!==request){input.getTracks().forEach(t=>t.stop());return}
       stream=input
       const result=await resumed
       if(id!==request)return
       if(result===false)throw Error()
       const analyser=ctx.createAnalyser()
-      analyser.fftSize=1024
+      analyser.fftSize=4096
       ctx.createMediaStreamSource(input).connect(analyser)
+      violin.status(true)
       const data=new Float32Array(analyser.fftSize)
       const update=()=>{
         if(id!==request)return
         analyser.getFloatTimeDomainData(data)
+        violin.sample(data,ctx.sampleRate)
         let power=0
         for(const n of data)power+=n*n
         level.value=Math.min(1,Math.sqrt(power/data.length)*5)
@@ -112,15 +115,16 @@ export function createPractice(root,{createToolkit,icon}){
         </section>
         <section class="pr-mic"><div><i>${icon('mic')}</i><meter id="prLevel" min="0" max="1" value="0" aria-label="麦克风音量"></meter>
           <button id="prMic" class="outline" aria-pressed="false">测试麦克风</button></div>
-          <p id="prMicStatus" role="status">只测音量，不录音、不上传。</p>
+          <p id="prMicStatus" role="status">本地检测音高，不保存、不上传。</p>
         </section>
+        <section id="vn"></section>
       </aside>
     </div>`
-  const stopMic=microphone($('prMic'),$('prLevel'),$('prMicStatus'))
+  let violin
   let bpm=80,beats=4,page=1,zoom=100,book=null,editor=null,source='',revision=-1,loadId=0
   const metro=new Metronome({
-    onBeat:index=>{Array.from($('prBeats').children).forEach((b,i)=>b.classList.toggle('active',i===index))},
-    onStop:()=>{playState(false);drawBeats()}
+    onBeat:index=>{violin.beat();Array.from($('prBeats').children).forEach((b,i)=>b.classList.toggle('active',i===index))},
+    onStop:()=>{violin.interrupted();playState(false);drawBeats()}
   })
   function drawBeats(){
     $('prBeats').replaceChildren(...Array.from({length:beats},()=>document.createElement('span')))
@@ -149,6 +153,8 @@ export function createPractice(root,{createToolkit,icon}){
   $('prRange').oninput=$('prBpm').onchange=e=>tempo(e.target.value)
   $('prSlower').onclick=()=>tempo(bpm-1)
   $('prFaster').onclick=()=>tempo(bpm+1)
+  violin=setupViolin(root,metro,tempo)
+  const stopMic=microphone($('prMic'),$('prLevel'),$('prMicStatus'),violin)
   tempo(bpm);drawBeats();playState(false)
 
   function report(message=''){

@@ -6,7 +6,14 @@ Windows 本地扒谱工作台。可提取歌曲的演唱旋律并转成小提琴
 
 启动后点「练习室」，可以跟着内置的两页 D 大调练习打拍。打开本地 MusicXML、XML、MXL 文件或直接使用工作台当前声部。支持翻页、缩放、节拍器和麦克风音量测试。麦克风需要主动授权。页面不录音、不上传声音，离开时释放输入。
 
-电脑与手机使用同一份前端代码。当前完整工作台只监听本机地址，尚未开放手机远程访问。独立练习页可离线使用，不含工作台和个人资料。功能范围见 [项目说明](PROJECT.md)，实测与下一步见 [路线图](ROADMAP.md)。
+电脑与手机使用同一份前端代码。当前完整工作台只监听本机地址，手机可单独访问练习页。独立练习页可离线使用，不含工作台和个人资料。功能范围见 [项目说明](PROJECT.md)，实测与下一步见 [路线图](ROADMAP.md)。
+
+## 手机练习页与调音器
+
+1. 用 PowerShell 7 执行 `./build-practice.ps1`，再执行 `npm.cmd install --prefix build-tools/p07/lan --ignore-scripts qrcode@1.5.4`。仅首次安装需要获取二维码依赖。
+2. 在可信家庭网络中执行 `node practice-lan.cjs --open`。只绑定选中的私网 IPv4 和端口 54216。多网卡时用环境变量 `TINGPU_LAN_IP` 指定本机地址。手机连同一网络并扫码。每次启动更换随机地址，请勿转发二维码。
+3. 执行 `node practice-lan.cjs --stop` 可结束本机分享。只提供练习页，无上传、学习库、桌面控制或其他工作台接口。普通 HTTP 无传输加密，仅用于可信网络的读谱、节拍测试。若已有手机信任且匹配地址的证书，可在启动前设置 `TINGPU_CERT` 与 `TINGPU_KEY` 文件路径。不要提交证书私钥。
+4. 在电脑本机或可信 HTTPS 页面，点「开始调音」并授权。选择自动匹配或固定 G3、D4、A4、E5。绿色区为目标上下 5 音分。跟练使用固定四拍空弦练习，横线表示休止，暂停后从本小节重拉。评分按一拍内的稳定音高判断，无法识别连拉同音时是否换弓。建议使用耳机。
 
 ## 开发运行
 
@@ -34,6 +41,7 @@ python tingpu.py
 python -m unittest discover -s tests
 node tests/phrase.mjs
 node --test tests/metronome.mjs tests/test-study-music.mjs
+node tests/violin.mjs
 node tests/practice-score.cjs
 node tests/practice-ui.cjs
 ./build.ps1
