@@ -5,6 +5,7 @@
 <meta name="session" content="__SESSION__"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/study.css"><link rel="stylesheet" href="/compare.css">
 <link rel="stylesheet" href="/practice.css">
+<link rel="stylesheet" href="/follow.css">
 <title>听谱 0.7 · 本地扒谱工作台</title>
 </head>
 <body>
@@ -25,7 +26,7 @@
 <svg id="art" viewBox="0 0 640 310" aria-hidden="true" preserveAspectRatio="xMidYMid meet"></svg>
 <div class="welcome">
 <h1>拖入音频，开始扒谱</h1>
-<p>先在下方选择想扒的旋律，导入后自动识别。<br>支持 WAV、MP3、FLAC 等音频，最长 10 分钟。</p>
+<p>先选全部声部或小提琴，导入后自动识别。<br>支持 WAV、MP3、FLAC 等音频，最长 10 分钟。</p>
 <div class="actions">
 <button class="primary large" id="pick"><i data-i="upload"></i>选择音频</button>
 <button class="quiet blue large" id="demo"><i data-i="listen"></i>试用示例</button>
@@ -56,11 +57,18 @@
 <section class="settings" id="settings">
 <div class="row"><h2>扒谱方式</h2><div class="grow"></div><button class="quiet small" id="reopen"><i data-i="folder"></i>打开工程</button></div>
 <div id="modes" role="group" aria-label="扒谱方式">
+<button data-mode="all" aria-pressed="false"><i data-i="score"></i><span>全部声部<small>按分轨生成总谱，可选择单独分谱</small></span></button>
+<button id="violinMode" aria-pressed="true"><i data-i="violin"></i><span>小提琴<small>单独提取琴声，或把歌声改成小提琴谱</small></span></button>
+<div id="violinOptions" role="group" aria-label="小提琴旋律来源">
+<button aria-pressed="true" data-goal="instrument"><i data-i="violin"></i><span>提取原曲小提琴<small>从伴奏中分离小提琴，跟踪琴声旋律</small></span></button>
 <button aria-pressed="false" data-goal="singing"><i data-i="mic"></i><span>人声转小提琴<small>提取歌手唱的旋律，整理成小提琴谱</small></span></button>
-<button aria-pressed="false" data-goal="instrument"><i data-i="violin"></i><span>提取原曲小提琴<small>从伴奏中分离小提琴，跟踪琴声旋律</small></span></button>
-<button aria-pressed="true" data-mode="melody"><i data-i="note"></i><span>主旋律<small>独唱、哼唱或器乐独奏</small></span></button>
+</div>
+<p id="ensembleTip" hidden>先分离人声、鼓、贝斯、钢琴、吉他与其他乐器，再单独提取小提琴。每组估计主要音符，打击乐只标起音。齐奏和混响可能串音，建议先试一段短录音。</p>
+<details id="legacy"><summary>其他方式 · 主旋律、混音直扒与和声配写</summary><div>
+<button aria-pressed="false" data-mode="melody"><i data-i="note"></i><span>主旋律<small>独唱、哼唱或器乐独奏</small></span></button>
 <button aria-pressed="false" data-mode="violin"><i data-i="violin"></i><span>小提琴版<small>直接识别混音，可增强短弓</small></span></button>
-<button aria-pressed="false" data-mode="ensemble"><i data-i="score"></i><span>合奏草稿<small>主旋律、推算和声与低音</small></span></button>
+<button aria-pressed="false" data-mode="ensemble"><i data-i="score"></i><span>合奏草稿<small>根据主旋律自动配写中声部与低音</small></span></button>
+</div></details>
 </div>
 <div id="stemOptions" class="row">
 <label id="manualStem"><input type="checkbox" id="separate">本地 AI 分轨</label>
@@ -110,7 +118,8 @@
 </main>
 <dialog id="guide"><div class="row"><h2>使用指南</h2><div class="grow"></div><button id="close" class="quiet" aria-label="关闭">关闭</button></div>
 <h3>用小提琴拉哪条旋律？</h3><p>想跟着歌手拉，选「人声转小提琴」，即使原曲中没有小提琴也可以用。想练原录音里小提琴拉的部分，选「提取原曲小提琴」。两种方式都会自动在本机分轨，原曲提供节拍参考。若有和声、齐奏或强混响，请切换原曲和分轨核对。想换目标，点「设置」，重新选择后点「重新扒谱」。</p>
-<h3>选择合适的扒谱方式</h3><p>主旋律适合哼唱和独奏。小提琴版优先跟踪较高的旋律。混音短弓增强会根据泛音起伏识别连续的八分音符。鼓点、人声或颤音可能造成误判，长音被切碎时可切换到原版旋律。合奏模式用识别到的和弦配写中声部，另估计低音，适合作为编曲草稿。混音中各乐器会互相遮盖，无法保证还原每条原始分轨。</p>
+<h3>全部声部和分谱</h3><p>「全部声部」会分别分析小提琴、人声、钢琴、吉他、贝斯、打击节奏和其他乐器。每组先记主要音符，钢琴和吉他可额外估计一条副线。打击节奏只标出起音。太弱的声部可能跳过，混响或齐奏可能使同一乐器出现在多行。用声部菜单切换总谱或单独分谱再导出。需要更细致地提取琴声时，可单选「小提琴」。</p>
+<h3>其他扒谱方式</h3><p>主旋律适合哼唱和独奏。小提琴版优先跟踪较高的旋律。混音短弓增强会根据泛音起伏识别连续的八分音符。鼓点、人声或颤音可能造成误判，长音被切碎时可切换到原版旋律。合奏草稿用识别到的和弦配写中声部，另估计低音，适合作为编曲草稿。</p>
 <h3>从混音中挑选声部</h3><p>勾选“本地 AI 分轨”，选好目标，再导入音频。已有乐谱可在设置里开启并重新扒谱。分轨后可在播放器里切换试听、下载所选分轨的 WAV 或点“扒这轨”。鼓轨只提供试听和下载。“小提琴专提”会单独计算小提琴及其伴奏，速度较慢，齐奏时可能包含其他弦乐。其余选项共用六轨模型。两种模型可在设置里切换，已算出的分轨可以直接试听。乐器之间可能串音，钢琴分离仍在实验中。分轨音频不随工程保存。</p>
 <h3>对照原音校正</h3><p>点击波形跳转，也可按空格播放。切换“原音”“乐谱”或“对照”试听，点谱上的音符可改音高和时值。若速度偏一倍，在设置里指定 BPM。快速乐句可改用十六分音符后重新扒谱。变速或自由节奏的曲目建议分段处理。</p>
 <h3>保存与导出</h3><p>保存工程可在听谱里继续编辑，工程只包含谱面数据。导出范围跟随当前声部选择。存为 PDF 请在打印窗口选择“另存为 PDF”、纸张 A4，关闭页眉页脚。MusicXML 适合继续制谱，MIDI 适合导入编曲软件。</p>

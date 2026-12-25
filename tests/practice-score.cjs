@@ -33,6 +33,11 @@ async function main(){
       const xml=header+bar+more+'</part></score-partwise>'
       const score=await load(new File(['<!DOCTYPE score-partwise SYSTEM "https://invalid.test/file.dtd">'+xml],'SAMPLE.MUSICXML'),create)
       const first=score.render(1),copy=score.render(1),last=score.render(score.count)
+      const beatMap=score.timeline
+      if(beatMap.meter!==6||beatMap.bars[1]!==1||beatMap.bars[2]!==7)
+        throw Error('Incorrect 6/8 pickup duration')
+      if(!first.querySelector('[data-follow="vpn-1"]')||score.pageOf('vpn-1')!==1)
+        throw Error('Missing score-to-glyph mapping')
       document.body.append(first,copy,last)
       const ids=[...document.querySelectorAll('[id]')].map(n=>n.id)
       const pages=[first,copy,last].map(svg=>({

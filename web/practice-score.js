@@ -1,4 +1,4 @@
-import {readMusicXMLSource, xmlTempo} from './score-import.js'
+import {readMusicXMLSource, readMusicXML, xmlTempo} from './score-import.js'
 
 function openingMeter(parts){
   let beats=null, denominator=4, quarterBpm=null
@@ -64,6 +64,7 @@ function pageSVG(text){
       if(a.name==='class'&&/\b(dir|dynam|mNum)\b/.test(a.value))el.setAttribute('font-style','italic')
       el.removeAttributeNode(a)
     }
+    if(tag==='g'&&/^vp[bn]-\d+$/.test(id))el.setAttribute('data-follow',id)
     if(el.parentElement?.localName==='defs'&&id&&!glyphs.has('#'+id)&&tag!=='use'&&!el.querySelector('use')){
       el.id=prefix+glyphs.size
       glyphs.set('#'+id,'#'+el.id)
@@ -91,6 +92,9 @@ export async function loadPracticeScore(input,createToolkit){
     root.matches('[*|href],[*|source],[*|src],[*|base]')||root.querySelector('[*|href],[*|source],[*|src],[*|base]'))
     throw Error('练习谱不支持外部资源，请去掉图片或链接后重新导出。')
   const {beats,bpm}=openingMeter(parts)
+  // A file may still be legible even if a playable timeline cannot be built.
+  let timeline,reason
+  try{timeline=readMusicXML({root,title,parts},true)}catch(error){reason=error.message}
   // Serialize only the parsed score, never the original prolog or DTD.
   const xml=new XMLSerializer().serializeToString(root)
   if(xml.includes('<?'))throw Error('请移除 XML 的处理指令后再试。')
@@ -106,7 +110,8 @@ export async function loadPracticeScore(input,createToolkit){
       svgViewBox:true,adjustPageHeight:true,breaks:'auto',spacingStaff:10,spacingSystem:10})
     const count=toolkit.loadData(xml)&&toolkit.getPageCount()
     if(!Number.isInteger(count)||count<1)throw Error('无法生成练习谱，请检查乐谱内容。')
-    return {title:title||name,bpm,beats,count,dispose,
+    return {title:title||name,bpm,beats,count,dispose,timeline,reason,
+      pageOf(id){return toolkit?.getPageWithElement?.(id)||0},
       render(page){
         if(!toolkit)throw Error('练习谱已关闭。')
         if(!Number.isInteger(page)||page<1||page>count)throw new RangeError('页码超出乐谱范围。')

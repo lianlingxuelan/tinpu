@@ -138,7 +138,7 @@ def check(s):
     size=s['meter']*4
     need(type(s['pickup']) is int and 0<=s['pickup']<size and type(s['length']) is int and 0<s['length']<=12500 and (s['length']-s['pickup'])%size==0)
     need(len(s['chords'])<=1600 and all(re.fullmatch(r'(?:[A-G][b#]?m?)?',c) for c in s['chords']))
-    need(1<=len(s['tracks'])<=3)
+    need(1<=len(s['tracks'])<=15)
     for t in s['tracks']:
         need(t['clef'] in ['G','C','F'] and len(t['name'])<64 and 1<=t['program']<=128)
         end=0

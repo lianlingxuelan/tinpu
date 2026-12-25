@@ -23,10 +23,11 @@ function warmup(){
 }
 
 function microphone(button, level, message, violin){
-  let stream, ctx, frame, active=false, request=0
-  function stop(text='本地检测音高，不保存、不上传。'){
+  let stream, ctx, frame, active=false, request=0, mutedTimer
+  function stop(text){
     request++
-    active=false;violin.status(false)
+    active=false;violin.status(false,text)
+    clearTimeout(mutedTimer)
     cancelAnimationFrame(frame)
     stream?.getTracks().forEach(t=>t.stop())
     stream=null
@@ -35,7 +36,7 @@ function microphone(button, level, message, violin){
     level.value=0
     button.textContent='测试麦克风'
     button.setAttribute('aria-pressed','false')
-    message.textContent=text
+    message.textContent=text||'本地检测音高，不保存、不上传。'
   }
   button.onclick=async()=>{
     if(active)return stop()
@@ -50,10 +51,21 @@ function microphone(button, level, message, violin){
       const resumed=ctx.resume().catch(()=>false)
       const input=await navigator.mediaDevices.getUserMedia({audio:{autoGainControl:false,echoCancellation:false,noiseSuppression:false}})
       if(id!==request){input.getTracks().forEach(t=>t.stop());return}
+      if(document.hidden){input.getTracks().forEach(t=>t.stop());return stop()}
       stream=input
       const result=await resumed
       if(id!==request)return
-      if(result===false)throw Error()
+      const track=input.getAudioTracks()[0]
+      const interrupted=()=>{if(id===request)stop('收音中断，请结束通话或关闭占用麦克风的应用，再点「开始调音」。')}
+      if(result===false||ctx.state!=='running'||track?.readyState!=='live')return interrupted()
+      ctx.onstatechange=()=>{if(id===request&&ctx.state!=='running')interrupted()}
+      track.onmute=()=>{
+        if(id!==request)return
+        clearTimeout(mutedTimer)
+        mutedTimer=setTimeout(()=>{if(track.muted)interrupted()},1500)
+      }
+      track.onunmute=()=>{if(id===request)clearTimeout(mutedTimer)}
+      if(track.muted)track.onmute()
       const analyser=ctx.createAnalyser()
       analyser.fftSize=4096
       ctx.createMediaStreamSource(input).connect(analyser)
@@ -68,12 +80,12 @@ function microphone(button, level, message, violin){
         level.value=Math.min(1,Math.sqrt(power/data.length)*5)
         frame=requestAnimationFrame(update)
       }
-      input.getAudioTracks()[0].onended=()=>{if(id===request)stop('麦克风已断开。')}
+      track.onended=()=>{if(id===request)stop('麦克风已断开，请重新点「开始调音」。')}
       button.textContent='停止测试'
       message.textContent='试拉一根空弦，观察音量变化。'
       update()
     }catch(e){
-      if(id===request)stop(e.name==='NotAllowedError'?'未授权麦克风，仍可读谱、打拍。':'麦克风不可用，请检查输入设备。')
+      if(id===request)stop(e.name==='NotAllowedError'?'未授权麦克风，仍可读谱、打拍。请在浏览器的网站设置中允许麦克风，然后重试。':e.name==='NotReadableError'?'麦克风可能正被其他应用占用，请关闭录音或通话后重试。':'麦克风不可用，请用 Safari 或 Chrome 打开并检查输入设备。')
     }
   }
   return stop
@@ -91,6 +103,7 @@ export function createPractice(root,{createToolkit,icon}){
         <input type="file" id="prFile" accept=".musicxml,.xml,.mxl" hidden>
       </div>
     </div>
+    <div id="micNotice" hidden><strong>当前页面无法开启麦克风</strong><p>请在 iPhone 的 Safari 或安卓的 Chrome 中打开安全练习页。点「开始调音」并允许麦克风访问。已选文件需在新页重新打开。</p><a href="https://lianlingxuelan.github.io/tinpu/" rel="noreferrer" target="_blank">打开 HTTPS 练习室 ↗</a></div>
     <p id="prError" role="alert" hidden></p>
     <div class="pr-layout">
       <section class="pr-reader" aria-label="读谱">
@@ -153,7 +166,9 @@ export function createPractice(root,{createToolkit,icon}){
   $('prRange').oninput=$('prBpm').onchange=e=>tempo(e.target.value)
   $('prSlower').onclick=()=>tempo(bpm-1)
   $('prFaster').onclick=()=>tempo(bpm+1)
-  violin=setupViolin(root,metro,tempo)
+  $('micNotice').hidden=!!(window.isSecureContext&&navigator.mediaDevices?.getUserMedia)
+  if(!$('micNotice').hidden&&location.protocol==='https:')$('micNotice').querySelector('a').hidden=true
+  violin=setupViolin(root,metro,tempo,page=>turn(page))
   const stopMic=microphone($('prMic'),$('prLevel'),$('prMicStatus'),violin)
   tempo(bpm);drawBeats();playState(false)
 
@@ -199,6 +214,7 @@ export function createPractice(root,{createToolkit,icon}){
       turn(1,svg);magnify(100)
       const valid=book.bpm>=20&&book.bpm<=300
       tempo(valid?book.bpm:bpm,book.beats>=1&&book.beats<=16?book.beats:beats)
+      violin.setBook(book,kind)
       $('prStatus').textContent=(valid?'已采用谱首速度':'沿用节拍器速度')+'　·　可打开 MusicXML、XML 或 MXL'
     }catch(e){
       if(next&&next!==book)next.dispose()

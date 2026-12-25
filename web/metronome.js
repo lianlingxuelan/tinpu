@@ -11,6 +11,8 @@ export class Metronome {
   }
 
   get running() { return !!this.ctx }
+  // Monotonic musical position, including fractions between scheduled clicks.
+  get position() { return this.timer===null ? -Infinity : (this.ctx.currentTime-this.origin)/this.period }
 
   async start(bpm, beats) {
     this.configure(bpm, beats)

@@ -32,9 +32,9 @@ function Update-TingPuWeb {
             Copy-Item -LiteralPath (Join-Path 'web' $asset) -Destination $web -Recurse -Force
         }
         $bundle | Set-Content -LiteralPath (Join-Path $web 'app.js') -Encoding utf8NoBOM
-        $index = (Get-Content -LiteralPath 'web/index.html' -Raw).Replace('<link rel="stylesheet" href="/practice.css">','')
+        $index = (Get-Content -LiteralPath 'web/index.html' -Raw).Replace('<link rel="stylesheet" href="/practice.css">','').Replace('<link rel="stylesheet" href="/follow.css">','')
         Set-Content -LiteralPath (Join-Path $web 'index.html') -Value $index -Encoding utf8NoBOM
-        Get-Content -LiteralPath 'web/app.css','web/practice.css' -Raw | Set-Content -LiteralPath (Join-Path $web 'app.css') -Encoding utf8NoBOM
+        Get-Content -LiteralPath 'web/app.css','web/practice.css','web/follow.css' -Raw | Set-Content -LiteralPath (Join-Path $web 'app.css') -Encoding utf8NoBOM
         '0.6 engine with 0.7 launcher and frontend' | Set-Content -LiteralPath $compat
     } else {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'web') -Destination $internal -Recurse -Force

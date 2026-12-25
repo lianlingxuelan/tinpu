@@ -82,6 +82,12 @@ async function run(){
      assert(await p.locator('#prPaper svg use').count()>2)
      await click('workHome')
      assert.equal(await p.innerHTML('#pages'),old)
+     // The user can leave before the library has finished loading.
+     await p.evaluate(()=>{
+       document.querySelector('#learn').click()
+       document.querySelector('#practiceTab').click()
+     })
+     await p.waitForSelector('#prPaper svg')
      await click('learn')
      await p.waitForSelector('#study')
      await click('practiceTab')

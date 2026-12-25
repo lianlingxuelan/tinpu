@@ -130,9 +130,10 @@ export function xmlTempo(el){
   if(validBpm(speed))return speed
 }
 
-function readMusicXML({root,title,parts}){
+export function readMusicXML({root,title,parts},practice=false){
   const names=new Map(Array.from(root.querySelectorAll('part-list > score-part'),p=>[p.id,field(p,'part-name')]))
   const warnings=new Set(),tempos=new Map(),bars=[0],beats=[],tracks=[]
+  const signatures=[]
   if(root.querySelector('repeat,ending,sound[segno],sound[dal-segno],sound[dalsegno],sound[dacapo]'))
     warnings.add('按书面小节顺序读取，未展开反复和跳转。')
   if(root.querySelector('grace'))warnings.add('倚音没有独立时值，未计入音符。')
@@ -145,6 +146,7 @@ function readMusicXML({root,title,parts}){
     const notes=[],ties=new Map()
     let divisions=1,meter=4,den=4,transpose=0
     for(const [i,m] of measures.entries()){
+      if(practice&&!pi)m.id='vpb-'+i
       let pos=0,lastStart=0,max=0
       for(const el of m.children){
         const tag=el.localName
@@ -194,6 +196,10 @@ function readMusicXML({root,title,parts}){
           else{
             row=[at,dur,pitch]
             requireValid(++count<=MAX_NOTES,tooLarge)
+            if(practice){
+              el.id='vpn-'+count
+              row.push(el.id)
+            }
             notes.push(row)
           }
           if(kinds.has('start'))ties.set(key,row)
@@ -206,11 +212,23 @@ function readMusicXML({root,title,parts}){
       if(!pi){
         bars.push(bars[i]+span)
         beats.push(Math.max(1,Math.round(span*den/4)))
+        signatures.push([meter,den])
       }else if(Math.abs(span-(bars[i+1]-bars[i]))>.0001){
         warnings.add('各声部的小节长度不同，采用第一声部的小节线。')
       }
     }
     tracks.push({name:names.get(part.id),notes})
+  }
+  if(practice){
+    // Keep the same written beat coordinates across tempo changes. The player
+    // chooses one practice speed, including when slowing down a difficult bar.
+    const [meter,den]=signatures[0]||[]
+    if(signatures.some(([n,d])=>n!==meter||d!==den))warnings.add('变拍号按开头拍号打拍。')
+    if(tempos.size>1)warnings.add('变速按当前速度练习。')
+    const score=finish(title,tracks,bars,beats,120,warnings)
+    const unit=den/4
+    for(const t of score.tracks)for(const n of t.notes){n[0]*=unit;n[1]*=unit}
+    return {...score,bars:bars.map(b=>b*unit),meter}
   }
   return toSeconds(title,tracks,bars,beats,tempos,warnings)
 }

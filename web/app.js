@@ -1,4 +1,5 @@
 import {icon} from './icons.js'
+import {analyzeEnsemble,ensembleOutput} from './ensemble.js'
 import {createPractice} from './practice.js'
 
 const $=id=>document.getElementById(id)
@@ -37,16 +38,18 @@ const goals={
  singing:{stem:'vocals',title:'人声转小提琴',source:'人声',tip:'即使歌曲里没有小提琴，也能跟着主唱拉。多人合唱、和声和滑音需要回听。'},
  instrument:{stem:'violin',title:'提取原曲小提琴',source:'小提琴',tip:'适合有小提琴的录音。专提可能耗时数倍于曲长，齐奏时可能混入其他弦乐。'}
 }
-let melodyTarget=''
+let melodyTarget='',cancelRequested=false
 const defaultStep={singing:'1',instrument:'1',manual:'2'}
 function goalOf(s){
  const target=s?.melodyTarget
  return s?.mode==='violin'&&Object.hasOwn(goals,target)&&s.inputStem===goals[target].stem?target:''
 }
 function targetStem(){
+ if(mode==='all')return 'mix'
  return goals[melodyTarget]?.stem||($('separate').checked?$('stemTarget').value:'mix')
 }
 function stemSettings(){
+ show('stemOptions',mode!=='all')
  const goal=goals[melodyTarget],target=targetStem(),enabled=target!=='mix'
  show('manualStem',!goal);show('autoStem',!!goal)
  $('autoStem').textContent=goal?'本地 AI 自动分离'+goal.source:''
@@ -82,15 +85,19 @@ function choose(m,target=''){
  if(m!=='violin' && mode==='violin' && $('stemTarget').value==='violin')$('stemTarget').value='other'
  mode=m
  stemSettings()
- document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',target?b.dataset.goal===target:b.dataset.mode===m))
+ show('violinOptions',!!target)
+ show('ensembleTip',m==='all')
+ $('legacy').open=!target&&m!=='all'
+ document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.id==='violinMode'?!!target:target?b.dataset.goal===target:b.dataset.mode===m))
 }
 document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>choose(b.dataset.mode||'violin',b.dataset.goal))
+$('violinMode').onclick=()=>choose('violin',melodyTarget||'instrument')
 function projectSettings(s){
  const target=goalOf(s)
  $('separate').checked=!target&&s.inputStem!=='mix'&&Object.hasOwn(stemNames,s.inputStem)
  $('highPositions').value=s.highPositions?'on':'off'
  $('bows').value=s.mode==='violin'&&!s.shortBows&&target!=='singing'?'off':'on'
- choose(s.mode,target)
+ choose(s.ensembleInfo?'all':s.mode,target)
  if($('separate').checked){$('stemTarget').value=s.inputStem;stemSettings()}
 }
 function home(){
@@ -104,7 +111,7 @@ function home(){
  err();window.scrollTo(0,0)
 }
 $('new').onclick=home
-stemSettings()
+choose('violin','instrument')
 $('help').onclick=()=>$('guide').showModal()
 $('close').onclick=()=>$('guide').close()
 $('quit').onclick=async()=>{
@@ -121,7 +128,7 @@ $('project').onchange=async e=>{
   if(file.size>2e6)throw Error()
   let obj=JSON.parse(await file.text())
   if(!(obj.app==='tingpu-1'&&obj.score&&Number.isFinite(obj.score.origin)&&Math.abs(obj.score.origin)<601&&Object.keys(obj.score).length<30))throw Error()
-  let v=await api('musicxml',JSON.stringify(obj.score));if(!v.ok)throw Error()
+  let v=await ensembleOutput(obj.score,'musicxml',api);if(!v.ok)throw Error()
   score=obj.score;title=score.title;buffer=null;resetStems();projectSettings(score);editStart()
   await view()
  }catch(e){home();err('工程无法读取。请选择由听谱保存的 .tingpu 文件。')}
@@ -213,7 +220,10 @@ async function separate(target){
  const pcm=mono(await decode(originalFile,44100))
  const data=await processAudio('separate',pcm,{target},2,72)
  if(!data.id||!Array.isArray(data.stems))throw Error('分轨未完成，请重试。')
- separation=data
+ setSeparation(data)
+}
+function setSeparation(data){
+ separation=data;previewStem=null
  $('stemListen').replaceChildren(new Option(stemNames.mix,'mix'))
  for(const key of data.stems){
   if(Object.hasOwn(stemNames,key)&&key!=='mix')$('stemListen').add(new Option(stemNames[key],key))
@@ -251,6 +261,7 @@ function updateStemTools(){
  $('abStem').textContent=goal&&key!==goal.stem?'切到'+goal.source:'切回原曲'
  const from=score&&Object.hasOwn(stemNames,score.inputStem)?score.inputStem:'mix'
  $('stemHint').textContent=switching?'载入分轨…':score?'当前谱面来自'+(goal?.source||stemNames[from]):key==='drums'?'鼓轨仅供试听和下载':'可切换声部试听，再选择要扒的分轨。'
+ if(!switching&&score?.ensembleInfo)$('stemHint').textContent='上方切换分轨试听，下方选择总谱或单独分谱。'
  document.querySelector('[data-v="original"]').textContent=previewStem?(goal?.stem===key?goal.source:'分轨'):'原音'
 }
 async function listenTo(key){
@@ -277,6 +288,7 @@ $('stemSave').onclick=()=>{
 $('stemScore').onclick=()=>{
  if(work||switching)return
  const key=previewStem?.key||'mix'
+ if(mode==='all')choose(key==='violin'?'violin':'melody',key==='violin'?'instrument':'')
  if(melodyTarget&&key!==targetStem()){
   const target=Object.keys(goals).find(t=>goals[t].stem===key)
   choose('violin',target)
@@ -295,6 +307,7 @@ function showPlayer(){
  updateStemTools();updateFirstTone();setSource('original');waveform()
 }
 $('cancel').onclick=async()=>{
+ cancelRequested=true
  $('cancel').disabled=true
  busy('正在停止，等待当前片段处理完毕…',$('progress').value)
  try{await api('cancel')}catch(e){err('本地服务已停止。')}
@@ -305,9 +318,20 @@ async function analyze(){
  if(key!=='drums'&&!warn())return
  let config
  try{config=options()}catch(e){return err(e.message)}
- work=true;pause();err();$('new').disabled=true
+ cancelRequested=false;work=true;pause();err();$('new').disabled=true
  show('player',false);show('settings',false);show('result',false);show('loading');busy('读取声音',1)
  try{
+  if(mode==='all'){
+   const progress=(label,value)=>{
+    if(cancelRequested)return
+    show('cancel');$('cancel').disabled=false;busy(label,value)
+   }
+   const out=await analyzeEnsemble({originalFile,buffer,config,api,processAudio,mono,decode,busy:progress,
+    isCancelled:()=>cancelRequested,onSeparation:setSeparation})
+   if(cancelRequested)throw Error('已停止处理。')
+   busy('排版总谱',98);score=out;changed=false;editStart();await view()
+   return
+  }
   const needsSeparation=key!=='mix'&&!separation?.stems.includes(key)
   if(needsSeparation)await separate(key)
   if(key!=='mix')busy('读取'+stemNames[key],needsSeparation?73:2)
@@ -349,9 +373,9 @@ function editStart(){
  for(let id of ['loaded','result','player'])show(id)
  show('rerun',!!buffer);show('settingsBtn',!!buffer)
  $('track').replaceChildren()
- if(score.tracks.length>1)$('track').add(new Option('合奏总谱',-1))
+ if(score.tracks.length>1)$('track').add(new Option(score.ensembleInfo?'全部声部 · 总谱':'合奏总谱',-1))
  score.tracks.forEach((t,i)=>$('track').add(new Option(t.name,i)))
- $('chords').checked=!score.solo
+ $('chords').checked=!score.solo&&!score.ensembleInfo
  total=buffer?.duration||(score.origin+score.length*15/score.bpm)
  $('seek').max=total
  updateStemTools()
@@ -362,6 +386,11 @@ function editStart(){
  $('melodyInfo').textContent=goal?goal.title+'　'+(note||goal.tip):''
  $('foot').textContent=score.mode==='ensemble'?'中声部由和弦配写，低音和主旋律均为自动估计。':score.mode==='violin'?(score.shortBows?'已根据泛音检查短弓，仍可能混入人声和伴奏。长音被切碎时，可在设置里切换到原版旋律。':'这是按小提琴音域整理的主旋律，混音中的真实分部需听辨复核。'):'乐谱为自动识别的草稿。建议听原音核对八度、节奏和和弦。'
  if(goal)$('foot').textContent=buffer?(separation?'可在同一位置切换原曲和'+goal.source+'试听。':'')+'更改扒谱方式后请点「重新扒谱」。':'工程只保存谱面。要重新分轨，请导入原音频。'
+ if(score.ensembleInfo){
+  show('melodyInfo')
+  $('melodyInfo').textContent='分轨总谱　'+(score.ensembleInfo.note||'')+' 在下方选择声部，再导出总谱或单份分谱。'
+  $('foot').textContent='按各组分轨估计主线，钢琴和吉他尝试补充第二条旋律。可能存在串音、漏音或乐器误判，其他乐器仍可能合在一轨。'
+ }
  if(score.skippedPad)$('foot').textContent+=' 已跳过末尾约 '+score.skippedPad+' 秒数字静音，保留原录音。'
  $('pages').textContent='正在排版…'
  initReview()
@@ -388,7 +417,7 @@ $('firstTone').onclick=()=>{
  pause();seek(at-.15);play()
 }
 async function output(fmt){
- const rep=await api(fmt,JSON.stringify(current()))
+ const rep=await ensembleOutput(current(),fmt,api)
  if(!rep.ok)throw Error('制谱失败，请检查音符数据。')
  return rep
 }
@@ -459,7 +488,11 @@ async function view(){
   const display=new DOMParser().parseFromString(xml,'application/xml')
   // The printed page header already includes tempo. Keep the MusicXML metronome for exports.
   display.querySelectorAll('direction').forEach(n=>n.remove())
-  display.querySelectorAll('part-name').forEach((n,i)=>{n.textContent=current().tracks.length==1?'':n.textContent.replace('（配写）','')})
+  const visible=current().tracks
+  display.querySelectorAll('part-name').forEach(n=>{
+   n.textContent=visible.length===1?'':n.textContent.replace('（配写）','').replace('（副线估计）','副线').replace('打击节奏（估计）','打击节奏')
+  })
+  vrv.setOptions({pageHeight:Math.max(2670,visible.length*490)})
   if(!vrv.loadData(new XMLSerializer().serializeToString(display))||!vrv.getPageCount())throw Error('乐谱预览未生成。可导出 MusicXML 检查。')
   let box=$('pages'),nodes=document.createDocumentFragment(),count=vrv.getPageCount()
   const oldScroll=box.parentElement.scrollTop
@@ -475,7 +508,7 @@ async function view(){
    parsed.querySelectorAll('script,foreignObject').forEach(e=>e.remove())
    const outer=document.importNode(parsed,true)
    const v=outer.viewBox.baseVal
-   if(v.width && current().tracks.length>1)outer.setAttribute('viewBox',[-22,0,v.width+22,v.height].join(' '))
+   if(v.width && visible.length>1)outer.setAttribute('viewBox',[-48,0,v.width+48,v.height].join(' '))
    page.append(outer)
    let p=document.createElement('div');p.className='pnum';p.textContent=i+' / '+count;page.append(p);nodes.append(page)
    if(i%6===0){await new Promise(r=>setTimeout(r));if(rev!==renderCount)return}
@@ -503,7 +536,9 @@ function highlight(){
  reviewUI()
  if(!selection)return
  let [p,j]=selection, a=score.tracks[p].notes[j]
- $('note').textContent=pretty(a[2])+' · '+(a[1]/4)+' 拍'
+ const drum=score.tracks[p].stem==='drums'
+ $('note').textContent=(drum?'打击起音':pretty(a[2]))+' · '+(a[1]/4)+' 拍'
+ for(const id of ['lower','raise','down8','up8'])$(id).disabled=drum
  groupButtons(a,score.tracks[p].notes[j+1])
  mark(p,j,'chosen')
 }
@@ -515,7 +550,7 @@ $('pages').addEventListener('click',e=>{
  if(!score.tracks[p]?.notes[j])return
  selection=[p,j];highlight()
  const n=score.tracks[p].notes[j]
- seek(score.origin+n[0]*15/score.bpm);preview(n[2])
+ seek(score.origin+n[0]*15/score.bpm);preview(n[2],score.tracks[p].stem==='drums')
 })
 // Durations are integer sixteenth-note ticks. Keep the original onset and span.
 function canJoin(n,next){
@@ -530,7 +565,7 @@ function amend(op,num=0){
  if(!selection)return
  const [p,j]=selection, notes=score.tracks[p].notes,n=notes[j],next=notes[j+1]
  const max=(next?.[0]??score.length)-n[0]
- if(op==='pitch'&&(n[2]+num<21||n[2]+num>108))return
+ if(op==='pitch'&&(score.tracks[p].stem==='drums'||n[2]+num<21||n[2]+num>108))return
  if(op==='length'&&(n[1]+num<1||n[1]+num>max))return err('此处没有足够的空拍，或音符已经最短。')
  if(op==='split'&&(![2,4].includes(num)||n[1]%num))return err('等分后每个音的时值必须是十六分音符的整倍数。')
  if(op==='join'&&!canJoin(n,next))return err('只能向后合并紧邻且音高相同的两个音。')
@@ -543,7 +578,7 @@ function amend(op,num=0){
  }else if(op==='join'){
   n[1]+=next[1]
   notes.splice(j+1,1)
- }else{n[op==='pitch'?2:1]+=num;preview(n[2])}
+ }else{n[op==='pitch'?2:1]+=num;preview(n[2],score.tracks[p].stem==='drums')}
  changed=true;$('undo').disabled=false;highlight();view()
 }
 $('split2').onclick=()=>amend('split',2)
@@ -685,7 +720,7 @@ function tone(m,when,d,vol,pan,ctx,dest){
  g.gain.exponentialRampToValueAtTime(.0001,when+d+.05)
  o.connect(g).connect(p).connect(dest);o.start(when);o.stop(when+d+.06)
 }
-function preview(p){const a=audioContext();tone(p,a.currentTime,.36,.22,0,a,a.destination)}
+function preview(p,drum=false){const a=audioContext();tone(drum?81:p,a.currentTime,drum?.025:.36,drum?.09:.22,0,a,a.destination)}
 function setSource(v){
  const resume=playing;pause();source=v
  document.querySelectorAll('[data-v]').forEach(n=>n.setAttribute('aria-pressed',n.dataset.v===v))
@@ -721,7 +756,7 @@ function play(){
  if(score)current().tracks.forEach((t,i)=>{
   t.notes.forEach(([u,d,m],j)=>{
    const start=score.origin+u*unit,end=start+d*unit
-   if(end>base)timeline.push({start,end,m,i,j})
+   if(end>base)timeline.push({start,end,m,i,j,drum:t.stem==='drums'})
   })
  })
  timeline.sort((a,b)=>a.start-b.start)
@@ -730,7 +765,9 @@ function play(){
   const now=clockNow()
   if(source!=='original')while(idx<timeline.length&&timeline[idx].start<now+.5*rate){
    const z=timeline[idx++],from=Math.max(base,z.start)
-   tone(z.m,Math.max(a.currentTime,started+(from-base)/rate),(z.end-from)/rate,z.i?.105:.235,z.i*.15,a,group)
+   const when=Math.max(a.currentTime,started+(from-base)/rate)
+   if(z.drum)tone(81,when,.025,.09,0,a,group)
+   else tone(z.m,when,(z.end-from)/rate,z.i?.105:.235,Math.min(.75,z.i*.12),a,group)
   }
  }
  schedule();timer=setInterval(schedule,120)
@@ -789,7 +826,7 @@ window.addEventListener('beforeunload',e=>{if(changed){e.preventDefault();e.retu
 
 
 // A separate view shares only explicit snapshots and the existing local inference API.
-let studyPanel, practice, studySwitch=false
+let studyPanel, practice, studySwitch=false,pendingTab=null
 function fromEditor(){
  if(!score)return null
  return {project:structuredClone(score),track:Math.max(0,+$('track').value),audio:originalFile,
@@ -873,10 +910,19 @@ async function switchPanel(panel,snapshot=false){
   else if(score||buffer)waveform()
   window.scrollTo(0,0)
  }catch(e){err('切换工作区失败。'+e.message)}
- finally{studySwitch=false}
+ finally{
+  studySwitch=false
+  // Loading the library can outlast a tap on the next tab.
+  const next=pendingTab
+  pendingTab=null
+  if(next&&$(next).hidden)await switchPanel(next)
+ }
 }
 for(const [button,panel] of [['learn','study'],['practiceTab','practice'],['workHome','workspace']]){
- $(button).onclick=()=>{if($(panel).hidden)switchPanel(panel)}
+ $(button).onclick=()=>{
+  if(studySwitch)pendingTab=panel
+  else if($(panel).hidden)switchPanel(panel)
+ }
 }
 $('studyCurrent').onclick=()=>switchPanel('study',true)
 if(['#study','#practice'].includes(location.hash))switchPanel(location.hash.slice(1))

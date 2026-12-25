@@ -1,0 +1,19 @@
+#vn,#scoreSettings,#followPart,#followMode {min-width:0;max-width:100%}
+#followMode,#followPart {width:100%;min-height:42px;font-size:14px}
+#scoreSettings>label {display:grid;grid-template-columns:auto minmax(0,1fr)}
+#scoreSettings>div {display:flex;align-items:center;gap:6px;margin:8px 0}
+#scoreSettings input {min-width:0;width:68px;min-height:38px;text-align:center}
+#scoreSettings label {gap:5px}
+#scoreSettings p,#scoreWarning {overflow-wrap:anywhere}
+#openStrings p {margin-bottom:10px}
+#followHud {display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;align-items:center;gap:0 6px;padding:8px 12px;color:#174c90;background:#ecf3ff}
+#followHud small {grid-area:2/1;color:#476188}
+#followHud button {grid-row:1/3;min-height:38px;padding:0 10px}
+#prPaper .tp-current,#prPaper .tp-current * {color:#1856cd!important}
+#prPaper .tp-current :is(use,polygon,rect,ellipse) {fill:#1856cd!important}
+#prPaper .tp-current path {stroke:#1856cd!important}
+@media(max-width:370px) {
+  #scoreSettings input {width:57px}
+  #followHud {font-size:13px}
+  #followHud button {padding:0 7px}
+}

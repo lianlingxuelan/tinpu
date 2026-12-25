@@ -116,3 +116,7 @@ body.practicing main {max-width:1310px;padding-top:26px}
 .phrase span.miss{background:#ffe5d4;color:#98310e}
 .pr-layout aside{position:static}
 @media(min-width:801px){.pr-reader{position:sticky;top:10px}}
+#micNotice{background:#fff7dd;border:1px solid #ecd48f;color:#624819;border-radius:12px;margin-bottom:14px;padding:14px 18px;font-size:14px}
+#micNotice a{display:inline-block;background:var(--blue);border-radius:8px;color:white;padding:10px 15px;text-decoration:none;margin-top:10px}
+#vn{scroll-margin-top:12px}
+#jumpTune{color:var(--blue);padding:0 6px}

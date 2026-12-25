@@ -10,3 +10,4 @@ async function createToolkit(){
   return new VerovioToolkit(await modulePromise)
 }
 createPractice(document.getElementById('practice'),{createToolkit,icon}).enter(null)
+document.getElementById('jumpTune').onclick=()=>document.getElementById('vn').scrollIntoView({block:'start'})

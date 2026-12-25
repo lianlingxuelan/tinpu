@@ -120,3 +120,22 @@ rect.note-area{fill:transparent!important;stroke:none!important;pointer-events:a
  #stemTools #abStem{padding-inline:8px}
 }
 @media print{#melodyInfo{display:none!important}}
+#modes>button {grid-column:span 3}
+#modes>div,#modes>p,#legacy {grid-column:1/-1}
+#violinOptions,#legacy>div {display:flex;gap:10px}
+#modes #violinOptions button,#legacy>div button{flex:1;min-height:58px;padding:8px 14px;background:white;font-size:14px}
+#modes #violinOptions button[aria-pressed=true]{background:#f4f7ff}
+#violinOptions button span{font-size:14px}
+#violinOptions i svg{width:21px}
+#legacy summary{cursor:pointer;font-size:13px;color:var(--muted);padding:5px 0}
+#legacy[open] summary{color:var(--blue);margin-bottom:4px}
+#ensembleTip{background:#f2f6ff;color:#365189;padding:12px 16px;border-radius:8px;font-size:14px}
+#track{max-width:100%}
+@media(max-width:720px){
+ #modes{grid-template-columns:1fr 1fr}
+ #modes>button{grid-column:span 1;padding:10px 6px;justify-content:center;gap:5px}
+ #modes>button small{display:none}
+ #violinOptions,#legacy>div{flex-direction:column;gap:6px}
+ #modes #violinOptions button span{font-size:14px}
+ #track{min-height:40px}
+}
