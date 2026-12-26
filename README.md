@@ -9,6 +9,26 @@ Windows 本地扒谱工作台和[手机练习室](https://lianlingxuelan.github.
 
 ## 练习室
 
+### 图片与 PDF 识谱（源码版）
+
+在电脑的练习室点「图片 / PDF 识谱」，加入多张 JPG、PNG 或一份 PDF，检查顺序后点「开始识谱」。也可从「打开乐谱」选图。单次最多 12 页、合计 32 MB，单张图片不超过 2400 万像素。识别完成后可以在同一页面跟练，或保存 MusicXML 后在手机上打开。建议先展开「识别提示」核对休止、延音和时值。图片可并排对照，PDF 请在阅读器里对照。
+
+本机调用独立的 [Audiveris 5.11.0](https://github.com/Audiveris/audiveris/releases/tag/5.11.0) 进程，不传输到云端。原图和生成的乐谱不会被加入学习库，临时工作目录在任务结束时清理。优先使用平整的印刷五线谱，尽量保留整页、调号和拍号，按曲分批导入。对清晰的单行高音谱额外复核符头、连线和小节。双音在跟练时只跟一条线。手写、倾斜、反光、跨页重复、复杂多声部和指法弓法需要人工核对。简谱暂不支持。
+
+**在这台电脑上运行**（PowerShell，仓库根目录）
+
+~~~powershell
+& .\build-tools\omr\venv\Scripts\python.exe .\tingpu.py --practice
+~~~
+
+**其他 Windows x64 电脑的准备步骤**
+
+1. 按下方「开发运行」安装基础依赖，另执行 `python -m pip install -r requirements-scan.txt`。也可在独立虚拟环境里安装两份依赖。
+2. 安装或解压上面链接中的 Windows Console 版 Audiveris，设置环境变量 `TINGPU_AUDIVERIS_HOME` 为其中含有 `app/audiveris.jar` 和 `runtime/bin/java.exe` 的目录。默认查找 `build-tools/omr/portable/Audiveris`。引擎及其 Java 运行时不随源码分发。
+3. 在相同 Python 环境执行 `python tingpu.py --practice`。如没有自动打开浏览器，请用终端输出的本机地址进入「练习室」。
+
+### 本地读谱
+
 启动后点「练习室」，可以跟着内置的两页 D 大调练习打拍，也可打开乐谱或使用工作台当前声部。支持翻页、缩放、节拍器、小提琴调音和逐音跟练。麦克风需要主动授权。页面不保存或上传声音，离开时释放输入。
 
 电脑与手机使用同一份前端代码。当前完整工作台只监听本机地址，手机可单独访问练习页。独立练习页可离线使用，不含工作台和个人资料。功能范围见 [项目说明](PROJECT.md)，实测与下一步见 [路线图](ROADMAP.md)。
@@ -16,7 +36,7 @@ Windows 本地扒谱工作台和[手机练习室](https://lianlingxuelan.github.
 ## 手机练习页与调音器
 
 1. 用 iPhone 的 Safari 或安卓的 Chrome 打开 [HTTPS 练习室](https://lianlingxuelan.github.io/tinpu/)。手机无需与电脑在同一个网络。只公开练习页及内置练习，音乐文件和声音在本机处理。
-2. 要跟练时，先点「打开乐谱」，从手机选择 MusicXML、XML 或 MXL 文件（限 8 MB）。照片和 PDF 没有可读的音符时间线，暂不支持。只调音可跳过这一步。
+2. 要跟练时，先点「打开乐谱」，从手机选择 MusicXML、XML 或 MXL 文件（限 8 MB）。手机静态页不运行识谱引擎，图片和 PDF 需先在电脑源码版转成 MusicXML。只调音可跳过这一步。
 3. 点「调音与跟练」→「开始调音」，按提示允许麦克风。选择自动匹配或固定 G3、D4、A4、E5。绿色区为目标上下 5 音分。如曾拒绝，在浏览器网站设置及系统麦克风设置里允许访问，再重新点按。
 4. 在「当前乐谱」下选声部、起止小节和速度，点「开始跟练」。建议戴耳机，先试 4–8 小节。按谱面顺序和固定速度跟随高亮，暂停后从当小节继续。重叠音只练一条线，不展开反复，不判断弓法。跟练结束后可查看命中、漏音、休止和复习小节。切到后台会释放麦克风。
 
@@ -58,6 +78,7 @@ node tests/practice-score.cjs
 node tests/practice-ui.cjs
 node tests/score-import.cjs
 node tests/follow.cjs
+node tests/scan-ui.cjs
 node tests/ensemble.cjs
 ./build-practice.ps1
 node tests/violin-ui.cjs

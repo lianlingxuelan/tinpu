@@ -1,0 +1,3 @@
+# Optional dependencies for local score scanning in the source checkout.
+Pillow==12.2.0
+pypdfium2==5.16.0

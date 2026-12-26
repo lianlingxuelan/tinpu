@@ -1,6 +1,7 @@
 import {icon} from './icons.js'
 import {analyzeEnsemble,ensembleOutput} from './ensemble.js'
 import {createPractice} from './practice.js'
+import {createScan} from './scan.js'
 
 const $=id=>document.getElementById(id)
 document.querySelectorAll('[data-i]').forEach(n=>n.innerHTML=icon(n.dataset.i))
@@ -893,7 +894,7 @@ async function switchPanel(panel,snapshot=false){
    }
   }else if(!$('study').hidden)await studyPanel.leave()
   if(!practicing)practice?.leave()
-  if(practicing&&!practice)practice=createPractice($('practice'),{createToolkit,icon})
+  if(practicing&&!practice)practice=createPractice($('practice'),{createToolkit,icon,scan:opts=>createScan({...opts,api})})
   const editing=!learning&&!practicing
   $('workHome').setAttribute('aria-pressed',editing)
   $('learn').setAttribute('aria-pressed',learning)

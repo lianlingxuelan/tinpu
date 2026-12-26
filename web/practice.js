@@ -91,7 +91,7 @@ function microphone(button, level, message, violin){
   return stop
 }
 
-export function createPractice(root,{createToolkit,icon}){
+export function createPractice(root,{createToolkit,icon,scan}){
   const $=id=>root.querySelector('#'+id)
   root.innerHTML=`
     <div class="pr-head">
@@ -170,6 +170,7 @@ export function createPractice(root,{createToolkit,icon}){
   if(!$('micNotice').hidden&&location.protocol==='https:')$('micNotice').querySelector('a').hidden=true
   violin=setupViolin(root,metro,tempo,page=>turn(page))
   const stopMic=microphone($('prMic'),$('prLevel'),$('prMicStatus'),violin)
+  const scanner=scan?.({root,icon,load,silence})
   tempo(bpm);drawBeats();playState(false)
 
   function report(message=''){
@@ -194,8 +195,13 @@ export function createPractice(root,{createToolkit,icon}){
       $('prNext').disabled=page===book.count
     }catch(e){report('翻页失败。'+e.message)}
   }
-  async function load(input,kind,rev=-1){
+  async function load(input,kind,rev=-1,signal){
     const id=++loadId
+    if(signal)signal.onabort=()=>{
+      if(id!==loadId)return
+      loadId++
+      $('prStatus').textContent='已取消载入。'
+    }
     report()
     $('prStatus').textContent='正在排版…'
     let next
@@ -215,19 +221,25 @@ export function createPractice(root,{createToolkit,icon}){
       const valid=book.bpm>=20&&book.bpm<=300
       tempo(valid?book.bpm:bpm,book.beats>=1&&book.beats<=16?book.beats:beats)
       violin.setBook(book,kind)
+      scanner?.clearResult()
       $('prStatus').textContent=(valid?'已采用谱首速度':'沿用节拍器速度')+'　·　可打开 MusicXML、XML 或 MXL'
+      return true
     }catch(e){
       if(next&&next!==book)next.dispose()
       if(id!==loadId)return
       report('无法打开乐谱。'+e.message)
       $('prStatus').textContent=book?'已保留上一次的乐谱。':'请选择 MusicXML、XML 或 MXL 文件。'
+    }finally{
+      if(signal)signal.onabort=null
     }
   }
   $('prOpen').onclick=()=>$('prFile').click()
   $('prFile').onchange=e=>{
-    const file=e.target.files[0]
+    const files=Array.from(e.target.files)
     e.target.value=''
-    if(file)load(file,'本地乐谱')
+    if(!files.length)return
+    if(scanner&&(files.length>1||scanner.accepts(files[0])))scanner.open(files)
+    else load(files[0],'本地乐谱')
   }
   $('prSample').onclick=()=>load(warmup(),'内置练习')
   $('prEditor').onclick=()=>{if(editor)load(editor.read(),'工作台',editor.rev)}
@@ -253,6 +265,7 @@ export function createPractice(root,{createToolkit,icon}){
       else if(!book)load(warmup(),'内置练习')
     },
     leave(){
+      scanner?.close()
       loadId++;silence()
       if($('prStatus').textContent==='正在排版…')$('prStatus').textContent='已取消载入。'
     }

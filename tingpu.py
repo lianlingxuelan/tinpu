@@ -42,7 +42,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.address_ok():return self.send(b'',status=403)
         path=urlsplit(self.path).path
         if path=='/': path='/index.html'
-        if path not in ('/index.html','/app.js','/app.css','/icons.js','/practice.js','/practice-score.js','/metronome.js','/violin.js','/ensemble.js','/follow.js','/follow.css','/practice.css','/study.js','/study.css','/compare.js','/compare.css','/score-import.js','/study-music.js','/study-staff.js','/icon.svg','/vendor/verovio.mjs','/vendor/verovio-module.mjs','/demo.wav'):
+        if path not in ('/index.html','/app.js','/app.css','/icons.js','/practice.js','/practice-score.js','/metronome.js','/violin.js','/ensemble.js','/follow.js','/follow.css','/practice.css','/scan.js','/study.js','/study.css','/compare.js','/compare.css','/score-import.js','/study-music.js','/study-staff.js','/icon.svg','/vendor/verovio.mjs','/vendor/verovio-module.mjs','/demo.wav'):
             return self.send(b'',status=404)
         last=time.monotonic()
         f=WEB/path[1:]
@@ -62,6 +62,34 @@ class Handler(BaseHTTPRequestHandler):
             self.send(b'{}');self.server.shutdown();return
         try:
             n=int(self.headers.get('Content-Length','0'))
+            if self.path=='/omr':
+                if not 0<n<=32*1024**2:
+                    return self.send(encode({'error':'谱页总大小须在 32 MB 以内。'}),status=413)
+                if not busy.acquire(blocking=False):
+                    return self.send(encode({'error':'正有其他识别任务，请稍后再试。'}),status=409)
+                try:
+                    options=json.loads(unquote(self.headers.get('X-Options','{}')))
+                    data=self.rfile.read(n)
+                    self.headers_for('application/x-ndjson')
+                    def write(row):
+                        self.wfile.write(encode(row)+b'\n')
+                        self.wfile.flush()
+                    try:
+                        from omr import recognize,ScanError
+                        write(recognize(data,options,lambda q,label:write({'progress':q,'label':label})))
+                    except (ConnectionError,TimeoutError):pass
+                    except ImportError:
+                        report()
+                        write({'error':'未安装识谱依赖，请先按 README 配置识谱环境，再运行源码版。'})
+                    except ScanError as exc:
+                        write({'error':str(exc)})
+                    except Exception:
+                        report()
+                        write({'error':'识谱失败，请检查图片、PDF 或本地识谱引擎。'})
+                finally:
+                    busy.release()
+                    last=time.monotonic()
+                return
             if self.path.startswith('/study/'):
                 from study_store import handle
                 return handle(self,n)
@@ -165,7 +193,7 @@ def run():
     threading.Thread(target=watch,daemon=True).start()
     if sys.stdout:print(host.root,flush=True)
     if '--no-browser' not in sys.argv:
-        webbrowser.open(host.root)
+        webbrowser.open(host.root+('#practice' if '--practice' in sys.argv else ''))
     try:host.serve_forever()
     finally:host.server_close()
 if __name__=='__main__':run()
